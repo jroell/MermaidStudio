@@ -1,17 +1,20 @@
-import { ApiError, type GenerateContentParameters, type GenerateContentResponse } from '@google/genai';
 import { costUsd, type Prices, type Usage } from 'spend-guard';
 
-// gemini-3.8-flash is a stable model. Its Standard paid rate is $0.75 input and $3.75 output per 1M
-// tokens through 2026-12-31, then $1.50 and $7.50, with thinking tokens billed as output
-// (https://ai.google.dev/gemini-api/docs/pricing, checked 2026-12-24). PRICES holds the later rate so
-// the spend cap stays correct after the change.
-export const MODEL = 'gemini-3.8-flash';
-export const PRICES: Prices = { [MODEL]: { inputPerM: 1.5, outputPerM: 7.5 } };
+const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+
+// The newest Gemini Flash model. PRICES holds its list price per 1M tokens on OpenRouter (checked
+// 2026-12-24). Thinking tokens bill as output. Every request also sends these numbers as the highest
+// price to accept, so a dearer model is refused instead of being counted too low.
+export const MODEL = '~google/gemini-flash-latest';
+const PRICE = { inputPerM: 1.5, outputPerM: 7.5 };
+export const PRICES: Prices = { [MODEL]: PRICE };
 
 export const MAX_CODE_CHARS = 20_000;
 const MAX_ERROR_CHARS = 2_000;
 // Thinking tokens count toward this limit and bill at the output rate.
 export const MAX_OUTPUT_TOKENS = 16_384;
+// Below the 120 seconds vercel.json gives the function, so the visitor always gets an answer.
+const TIMEOUT_MS = 100_000;
 
 // Upper bound for one call: prompt text at the input limits, counted generously at one token
 // per 3 characters, plus a full output budget.
@@ -23,13 +26,11 @@ const ESTIMATED_MAX_USD = costUsd(PRICES, {
   outputTokens: MAX_OUTPUT_TOKENS,
 });
 
-/** The part of the @google/genai client this endpoint uses, so tests can pass a fake. */
-export type GeminiClient = {
-  models: {
-    generateContent(
-      params: GenerateContentParameters,
-    ): Promise<Pick<GenerateContentResponse, 'text' | 'usageMetadata'>>;
-  };
+/** The part of an OpenRouter reply this endpoint reads. */
+type Completion = {
+  choices?: { message?: { content?: string | null } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  error?: { code?: number; message?: string };
 };
 
 /** What a visitor reads when the key is missing or rejected. */
@@ -71,7 +72,7 @@ function cleanFixedCode(text: string): string {
     .replace(/\n```$/, '');
 }
 
-export function createFixHandler({ guard, gemini }: { guard: FixGuard; gemini: GeminiClient }) {
+export function createFixHandler({ guard, apiKey }: { guard: FixGuard; apiKey: string }) {
   return async function handleFix(request: Request): Promise<Response> {
     const input = await readInput(request);
     if ('invalid' in input) return errorResponse(400, 'invalid_request', input.invalid);
@@ -79,31 +80,50 @@ export function createFixHandler({ guard, gemini }: { guard: FixGuard; gemini: G
     const gate = await guard.check(request, { estimatedUsd: ESTIMATED_MAX_USD });
     if (!gate.ok) return gate.response;
 
-    let result: Awaited<ReturnType<GeminiClient['models']['generateContent']>>;
+    let completion: Completion;
     try {
-      result = await gemini.models.generateContent({
-        model: MODEL,
-        contents: buildPrompt(input),
-        // No temperature: Gemini 3.5 Flash and later deprecate the sampling settings.
-        config: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-      });
+      completion = await complete(buildPrompt(input), apiKey);
     } catch (cause) {
-      if (isRejectedKey(cause)) {
-        console.error(`fix: Gemini rejected GEMINI_API_KEY (HTTP ${cause.status}). Set a working key.`, cause);
+      if (cause instanceof RefusedKey) {
+        console.error('fix: OpenRouter refused OPENROUTER_API_KEY. Check the key, its limit and the balance.', cause);
         return errorResponse(502, 'not_configured', FIXES_OFFLINE_MESSAGE);
       }
-      console.error('fix: Gemini request failed', cause);
+      console.error('fix: OpenRouter request failed', cause);
       return errorResponse(502, 'upstream_failed', 'The fix service did not answer. Try again in a moment.');
     }
 
-    await recordUsage(guard, result.usageMetadata);
+    await recordUsage(guard, completion.usage);
 
-    const text = result.text?.trim();
+    const text = completion.choices?.[0]?.message?.content?.trim();
     if (!text) {
       return errorResponse(502, 'empty_response', 'No fix came back. Try again.');
     }
     return Response.json({ code: cleanFixedCode(text) });
   };
+}
+
+/** The key is unknown or blocked, its daily limit is reached, or the account has no credit left. */
+class RefusedKey extends Error {}
+
+async function complete(prompt: string, apiKey: string): Promise<Completion> {
+  const response = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: MAX_OUTPUT_TOKENS,
+      reasoning: { effort: 'low' },
+      provider: { max_price: { prompt: PRICE.inputPerM, completion: PRICE.outputPerM } },
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = (await response.json().catch(() => ({}))) as Completion;
+  // A model that fails after it started answers 200 with an error in the body.
+  if (response.ok && !body.error) return body;
+  const status = response.ok ? body.error?.code : response.status;
+  const reason = `HTTP ${status}: ${body.error?.message ?? 'no message'}`;
+  throw status === 401 || status === 402 || status === 403 ? new RefusedKey(reason) : new Error(reason);
 }
 
 async function readInput(request: Request): Promise<FixInput | { invalid: string }> {
@@ -127,28 +147,19 @@ async function readInput(request: Request): Promise<FixInput | { invalid: string
   return { code, errorMessage: errorMessage.slice(0, MAX_ERROR_CHARS) };
 }
 
-// An unknown or expired key answers 400 with the reason API_KEY_INVALID. A blocked one answers 401 or 403.
-function isRejectedKey(cause: unknown): cause is ApiError {
-  if (!(cause instanceof ApiError)) return false;
-  return cause.status === 401 || cause.status === 403 || cause.message.includes('API_KEY_INVALID');
-}
-
-async function recordUsage(guard: FixGuard, usage: GenerateContentResponse['usageMetadata']): Promise<void> {
+async function recordUsage(guard: FixGuard, usage: Completion['usage']): Promise<void> {
   let tokens: Omit<Usage, 'model'>;
-  if (usage?.promptTokenCount === undefined) {
-    console.error('fix: Gemini response had no usage metadata, recording the worst-case estimate');
+  if (usage?.prompt_tokens === undefined || usage.completion_tokens === undefined) {
+    console.error('fix: the reply had no token counts, recording the worst-case estimate');
     tokens = { inputTokens: WORST_CASE_INPUT_TOKENS, outputTokens: MAX_OUTPUT_TOKENS };
   } else {
-    tokens = {
-      inputTokens: usage.promptTokenCount,
-      outputTokens: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
-    };
+    tokens = { inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens };
   }
   try {
     await guard.record({ model: MODEL, ...tokens });
   } catch (cause) {
     // The call is already paid for, so return the result. Later checks fail closed while Redis is down.
-    console.error('fix: could not record spend for a completed Gemini call', { tokens, cause });
+    console.error('fix: could not record spend for a completed call', { tokens, cause });
   }
 }
 

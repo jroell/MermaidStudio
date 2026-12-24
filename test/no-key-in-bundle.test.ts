@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const root = join(import.meta.dirname, '..');
 const distDir = join(root, 'dist');
 const SENTINEL_KEY = 'test-key-should-not-ship';
-const FORBIDDEN = [SENTINEL_KEY, 'GEMINI_API_KEY'];
+const FORBIDDEN = [SENTINEL_KEY, 'OPENROUTER_API_KEY'];
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -16,10 +16,10 @@ function filesUnder(dir: string): string[] {
 }
 
 describe('production bundle', () => {
-  it('does not contain the Gemini API key or its variable name', () => {
+  it('does not contain the OpenRouter API key or its variable name', () => {
     execFileSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build'], {
       cwd: root,
-      env: { ...process.env, GEMINI_API_KEY: SENTINEL_KEY },
+      env: { ...process.env, OPENROUTER_API_KEY: SENTINEL_KEY },
       stdio: 'pipe',
     });
 

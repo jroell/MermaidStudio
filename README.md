@@ -35,7 +35,7 @@ That also means a link can carry a stranger's text. Mermaid runs in its strict m
 
 ### The fix endpoint checks the budget before it spends
 
-"Suggest a fix" is the only part with a server. It posts the text and Mermaid's message to `/api/generate`, a Vercel function that asks Gemini (`gemini-3.8-flash`). Before each call, [spend-guard](https://github.com/jroell/spend-guard) checks the visitor's rate limit and whether the most this call could cost still fits the daily cap. The browser then draws the answer out of sight. If it does not draw, your text is left alone. If it does, you see the change in the editor and decide.
+"Suggest a fix" is the only part with a server. It posts the text and Mermaid's message to `/api/generate`, a Vercel function that asks the newest Gemini Flash model through [OpenRouter](https://openrouter.ai). Before each call, [spend-guard](https://github.com/jroell/spend-guard) checks the visitor's rate limit and whether the most this call could cost still fits the daily cap. The browser then draws the answer out of sight. If it does not draw, your text is left alone. If it does, you see the change in the editor and decide.
 
 ## Run it locally
 
@@ -56,7 +56,7 @@ npx playwright install
 npm run test:browser
 ```
 
-`npm run check` runs the linter, the format check, the type check, a search for unused code, the unit tests and a production build. One unit test builds the site with a fake Gemini key and fails if the key turns up in any file.
+`npm run check` runs the linter, the format check, the type check, a search for unused code, the unit tests and a production build. One unit test builds the site with a fake OpenRouter key and fails if the key turns up in any file.
 
 `npm run test:browser` builds the site and tests it in Chromium, WebKit and Firefox, with the fix endpoint stubbed. GitHub Actions runs both on every push and pull request.
 
@@ -64,17 +64,17 @@ npm run test:browser
 
 The site is a static Vite build plus one Node.js function on Vercel. `vercel.json` holds the build settings, the security headers and the function's 120 second limit. The same headers apply to `npm run preview`, so the browser tests run under them.
 
-| Variable                   | Purpose                                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GEMINI_API_KEY`           | Gemini API key. Server only. Never give it a `VITE_` prefix, because Vite puts `VITE_` variables in the public bundle.                            |
-| `UPSTASH_REDIS_REST_URL`   | Upstash Redis REST URL, used for rate limits and spend counters. The Vercel Upstash integration sets `KV_REST_API_URL` instead, which also works. |
-| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token. `KV_REST_API_TOKEN` also works.                                                                                         |
-| `DAILY_CAP_USD`            | Daily Gemini spend limit for this app, in US dollars, for example `2`.                                                                            |
-| `TOTAL_DAILY_CAP_USD`      | Daily spend limit shared by every app that uses the same Redis database.                                                                          |
+| Variable                   | Purpose                                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`       | OpenRouter API key. Give the key its own daily limit there too. Server only. Never give it a `VITE_` prefix, because Vite puts `VITE_` variables in the public bundle. |
+| `UPSTASH_REDIS_REST_URL`   | Upstash Redis REST URL, used for rate limits and spend counters. The Vercel Upstash integration sets `KV_REST_API_URL` instead, which also works.                      |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token. `KV_REST_API_TOKEN` also works.                                                                                                              |
+| `DAILY_CAP_USD`            | Daily spend limit for this app, in US dollars, for example `1.5`. Keep it below the limit on the key.                                                                  |
+| `TOTAL_DAILY_CAP_USD`      | Daily spend limit shared by every app that uses the same Redis database.                                                                                               |
 
-If the Gemini key or either cap is missing, `/api/generate` returns 503 and the visitor reads "Fixes are not available right now. Your diagram is safe, and you can keep editing." A key that Google rejects gives the same message with status 502, and the server log says so. If Redis cannot be reached, the function refuses the call instead of spending without a limit.
+If the OpenRouter key or either cap is missing, `/api/generate` returns 503 and the visitor reads "Fixes are not available right now. Your diagram is safe, and you can keep editing." If OpenRouter refuses the key, or the key has reached its own limit, the visitor reads the same message with status 502, and the server log gives the reason. If Redis cannot be reached, the function refuses the call instead of spending without a limit.
 
-Each visitor gets 30 requests per hour. Spend is counted from the tokens Gemini reports, at $1.50 per million input tokens and $7.50 per million output tokens, which is Google's rate from 2027. Thinking tokens bill as output. When Google changes its prices, update `PRICES` in `server/fixMermaid.ts`.
+Each visitor gets 30 requests per hour. Spend is counted from the tokens OpenRouter reports, at $1.50 per million input tokens and $7.50 per million output tokens, thinking included. Each request also sends those two numbers as the highest price to accept. If the newest model costs more, OpenRouter refuses the call, and `PRICES` in `server/fixMermaid.ts` needs the new price before fixes work again.
 
 ## Limits
 

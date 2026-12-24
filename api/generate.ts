@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { Redis } from '@upstash/redis';
 import { createSpendGuard } from 'spend-guard';
 
@@ -11,8 +10,8 @@ let handleFix: ReturnType<typeof createFixHandler> | undefined;
 // request gets a 503 instead of the module failing to load.
 function getFixHandler(): ReturnType<typeof createFixHandler> {
   if (!handleFix) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set');
     handleFix = createFixHandler({
       guard: createSpendGuard({
         app: 'mermaid-studio',
@@ -22,7 +21,7 @@ function getFixHandler(): ReturnType<typeof createFixHandler> {
         totalDailyCapUsd: Number(process.env.TOTAL_DAILY_CAP_USD),
         prices: PRICES,
       }),
-      gemini: new GoogleGenAI({ apiKey }),
+      apiKey,
     });
   }
   return handleFix;
