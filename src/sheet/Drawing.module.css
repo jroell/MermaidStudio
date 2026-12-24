@@ -12,3 +12,14 @@
 .drawing .atCursor > :is(rect, polygon, path, circle, ellipse) {
   stroke-width: 3.5px;
 }
+
+/* Plays for a new style only, because the picture is remounted for one. */
+.drawing {
+  animation: appear 120ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

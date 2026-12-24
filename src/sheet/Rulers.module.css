@@ -1,0 +1,81 @@
+/* The ticks use --x, --y and --cell of the mat, so they always meet its grid. */
+.across,
+.down,
+.corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--mat) 82%, black);
+  color: var(--mat-line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.across {
+  --big: linear-gradient(90deg, rgb(from var(--mat-line) r g b / 0.9) 1px, transparent 1px);
+  --small: linear-gradient(90deg, rgb(from var(--mat-line) r g b / 0.45) 1px, transparent 1px);
+
+  right: 0;
+  height: var(--ruler);
+  background-image: var(--big), var(--small);
+  background-position:
+    var(--x) 100%,
+    var(--x) 100%;
+  background-repeat: repeat-x;
+  background-size:
+    var(--cell) 9px,
+    calc(var(--cell) / 5) 5px;
+}
+
+.down {
+  --big: linear-gradient(rgb(from var(--mat-line) r g b / 0.9) 1px, transparent 1px);
+  --small: linear-gradient(rgb(from var(--mat-line) r g b / 0.45) 1px, transparent 1px);
+
+  bottom: 0;
+  width: var(--ruler);
+  background-image: var(--big), var(--small);
+  background-position:
+    100% var(--y),
+    100% var(--y);
+  background-repeat: repeat-y;
+  background-size:
+    9px var(--cell),
+    5px calc(var(--cell) / 5);
+}
+
+.across > span {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+}
+
+.down > span {
+  position: absolute;
+  top: 0;
+  left: 1px;
+}
+
+/* Reads upwards and ends just above its tick. */
+.down > span > span {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.corner {
+  width: var(--ruler);
+  height: var(--ruler);
+}
+
+@container app (max-width: 767px) or (max-height: 499px) {
+  .across,
+  .down,
+  .corner {
+    display: none;
+  }
+}

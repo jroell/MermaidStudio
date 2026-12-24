@@ -30,3 +30,15 @@ export const SunIcon = () => (
     <path d="M10 2v1.6M10 16.4V18M2 10h1.6M16.4 10H18M4.3 4.3l1.2 1.2M14.5 14.5l1.2 1.2M15.7 4.3l-1.2 1.2M5.5 14.5l-1.2 1.2" />
   </Icon>
 );
+
+export const PlusIcon = () => (
+  <Icon size={16} stroke={2}>
+    <path d="M10 4v12M4 10h12" />
+  </Icon>
+);
+
+export const MinusIcon = () => (
+  <Icon size={16} stroke={2}>
+    <path d="M4 10h12" />
+  </Icon>
+);

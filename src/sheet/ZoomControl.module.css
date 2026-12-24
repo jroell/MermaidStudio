@@ -1,0 +1,23 @@
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.percent {
+  width: 60px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone a pinch zooms, and the mat is too small to cover. */
+@container app (max-width: 767px) {
+  .zoom {
+    display: none;
+  }
+}

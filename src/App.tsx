@@ -46,6 +46,7 @@ export function App({ opened }: { opened: Opened }) {
           <Mat
             picture={picture}
             diagram={diagram}
+            refitKey={diagram.style}
             cursorShapes={cursorShapes}
             onPick={(shape, byMouse) => editor.current?.selectShape(shape, byMouse)}
             blank={
