@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AutoFixError, fixMermaidCode } from '../services/geminiService';
+import { AutoFixError, fixMermaidCode } from '../src/services/geminiService';
 
 function stubFetch(status: number, body: string) {
   const fetchMock = vi.fn<typeof fetch>(
