@@ -2,9 +2,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import styles from './App.module.css';
 import type { Diagram } from './diagram';
-import type { Opened } from './draft/draft';
+import { forgetPrevious, type Opened } from './draft/draft';
 import { useDraft } from './draft/useDraft';
 import { Editor, type EditorHandle } from './editor/Editor';
+import { Notice } from './editor/Notice';
 import { StatusStrip } from './editor/StatusStrip';
 import { useFix } from './fix/useFix';
 import { useDrawing } from './picture/useDrawing';
@@ -20,7 +21,9 @@ import { useVisibleHeight } from './ui/useVisibleHeight';
 
 export function App({ opened }: { opened: Opened }) {
   const [diagram, setDiagram] = useState(opened.diagram);
-  const drawing = useDrawing(diagram.code, diagram.style, 0);
+  // Counts the diagrams put in place of the text, as opposed to typed.
+  const [scene, setScene] = useState(0);
+  const drawing = useDrawing(diagram.code, diagram.style, scene);
   const { picture, problem } = drawing;
   const editor = useRef<EditorHandle>(null);
   const repair = useFix(diagram, problem, editor);
@@ -29,9 +32,23 @@ export function App({ opened }: { opened: Opened }) {
   const { notice, notify, close } = useToast();
   const save = useSave(diagram, picture, notify);
   const [cursorShapes, setCursorShapes] = useState<readonly string[]>([]);
+  const [damagedLink, setDamagedLink] = useState(opened.damagedLink);
+  const [previous, setPrevious] = useState(opened.previous);
   useVisibleHeight();
 
   const change = (part: Partial<Diagram>) => setDiagram((current) => ({ ...current, ...part }));
+
+  const load = (next: Diagram) => {
+    repair.stop();
+    editor.current!.replace(next.code);
+    setDiagram(next);
+    setScene((n) => n + 1);
+  };
+  const dropPrevious = () => {
+    forgetPrevious();
+    setPrevious(null);
+  };
+
   const nothingToSave = !picture && (problem !== null || drawing.state === 'failed');
 
   const saveShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -65,12 +82,34 @@ export function App({ opened }: { opened: Opened }) {
             }}
             onCursor={setCursorShapes}
           />
-          <StatusStrip
-            drawing={drawing}
-            repair={repair}
-            size={picture && fileSize(picture, diagram.margin)}
-            saved={saved}
-          />
+          <div>
+            {damagedLink ? (
+              <Notice
+                text="This link is damaged. It may have been cut short when it was copied."
+                onDismiss={() => setDamagedLink(false)}
+              />
+            ) : (
+              previous && (
+                <Notice
+                  text="Your earlier draft is still here."
+                  action={{
+                    label: 'Open it',
+                    run: () => {
+                      load(previous);
+                      dropPrevious();
+                    },
+                  }}
+                  onDismiss={dropPrevious}
+                />
+              )
+            )}
+            <StatusStrip
+              drawing={drawing}
+              repair={repair}
+              size={picture && fileSize(picture, diagram.margin)}
+              saved={saved}
+            />
+          </div>
           <footer className={styles.links}>
             <a href="https://jasonroell.com">By Jason Roell</a>
             <a href="https://github.com/jroell/MermaidStudio">Source</a>
@@ -80,7 +119,7 @@ export function App({ opened }: { opened: Opened }) {
           <Mat
             picture={picture}
             diagram={diagram}
-            refitKey={diagram.style}
+            refitKey={`${diagram.style} ${scene}`}
             cursorShapes={cursorShapes}
             onPick={(shape, byMouse) => editor.current?.selectShape(shape, byMouse)}
             blank={

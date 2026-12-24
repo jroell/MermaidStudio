@@ -1,0 +1,14 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 16px;
+  border-top: 1px solid var(--rule);
+  background: var(--panel-2);
+  font-size: 0.8125rem;
+}
+
+.notice p {
+  flex: 1;
+  text-wrap: pretty;
+}
