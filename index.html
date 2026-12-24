@@ -2,65 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mermaid Pro Studio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif'],
-              mono: ['JetBrains Mono', 'monospace'],
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      /* Custom scrollbar for the editor */
-      .custom-scrollbar::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-track {
-        background: #f1f1f1;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #c1c1c1;
-        border-radius: 4px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #a8a8a8;
-      }
-
-      /* Mermaid Interaction Styles */
-      .node-dimmed {
-        opacity: 0.15 !important;
-        transition: opacity 0.3s ease;
-      }
-      .node-highlighted {
-        filter: drop-shadow(0 0 8px rgba(79, 70, 229, 0.6)) !important;
-        opacity: 1 !important;
-      }
-      .edge-dimmed {
-        opacity: 0.1 !important;
-        transition: opacity 0.3s ease;
-      }
-      .edge-highlighted {
-        opacity: 1 !important;
-        stroke-width: 3px !important;
-        stroke: #4f46e5 !important;
-        filter: drop-shadow(0 0 4px rgba(79, 70, 229, 0.4));
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Mermaid Studio: turn text into diagrams you can download</title>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1716" media="(prefers-color-scheme: dark)" />
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Mermaid Studio draws diagrams in your browser, so it needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

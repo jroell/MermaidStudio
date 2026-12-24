@@ -1,0 +1,47 @@
+.mat {
+  --line: rgb(from var(--mat-line) r g b / 0.26);
+  --fine: rgb(from var(--mat-line) r g b / 0.1);
+  --cell: calc(100px * var(--k, 1));
+
+  position: relative;
+  overflow: hidden;
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    linear-gradient(var(--fine) 1px, transparent 1px), linear-gradient(90deg, var(--fine) 1px, transparent 1px);
+  background-position: var(--x, 0) var(--y, 0);
+  background-size:
+    var(--cell) var(--cell),
+    var(--cell) var(--cell),
+    calc(var(--cell) / 5) calc(var(--cell) / 5),
+    calc(var(--cell) / 5) calc(var(--cell) / 5);
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(var(--x), var(--y));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 28px -8px rgb(0 0 0 / 0.45);
+}
+
+.drawing,
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.blank {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: 16px;
+  color: #10201e;
+  text-align: center;
+  text-wrap: balance;
+}

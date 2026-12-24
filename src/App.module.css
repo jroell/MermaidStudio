@@ -1,0 +1,99 @@
+/* The layout answers to the app's own size, because an on-screen keyboard can shrink the app
+   without changing the window. */
+.app {
+  container: app / size;
+  height: var(--app-height, 100dvh);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: clamp(340px, 34vw, 600px) minmax(0, 1fr);
+  height: 100%;
+}
+
+.desk {
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr) auto 36px;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--rule);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.name h1 {
+  margin-right: auto;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.78125rem;
+}
+
+.links a {
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+.bench {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+@container app (max-width: 767px) {
+  .columns {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .desk,
+  .bench {
+    display: contents;
+  }
+
+  .name {
+    order: 1;
+    flex: none;
+    height: 52px;
+  }
+
+  .bench > :first-child {
+    order: 2;
+    flex: 1.15 1 0;
+    min-height: 140px;
+  }
+
+  .desk > :nth-child(2) {
+    order: 4;
+    flex: 1 1 0;
+  }
+
+  .desk > :nth-child(3) {
+    order: 5;
+    flex: none;
+  }
+
+  .links {
+    display: none;
+  }
+}

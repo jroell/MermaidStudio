@@ -6,6 +6,12 @@ import { STYLES } from '../picture/styles';
 
 export type SvgFile = { svg: string; width: number; height: number };
 
+/** The size of the saved picture at 1x: the drawing and its margin. */
+export function fileSize(picture: Picture, margin: Margin): { width: number; height: number } {
+  const space = 2 * MARGINS[margin];
+  return { width: Math.ceil(picture.width) + space, height: Math.ceil(picture.height) + space };
+}
+
 type ReadFont = (url: string) => Promise<ArrayBuffer>;
 
 const fetchFont: ReadFont = async (url) => {
@@ -21,8 +27,7 @@ export async function svgFile(
   readFont: ReadFont = fetchFont,
 ): Promise<SvgFile> {
   const space = MARGINS[margin];
-  const width = Math.ceil(picture.width) + 2 * space;
-  const height = Math.ceil(picture.height) + 2 * space;
+  const { width, height } = fileSize(picture, margin);
   const color = paperColor(picture.style, background);
   const paper = color ? `<rect width="${width}" height="${height}" fill="${color}"/>` : '';
   const placed = picture.svg.replace(

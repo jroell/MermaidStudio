@@ -26,7 +26,6 @@
     "mermaid": "13.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-zoom-pan-pinch": "^3.7.0",
     "spend-guard": "github:jroell/spend-guard#v0.1.0"
   },
   "devDependencies": {
