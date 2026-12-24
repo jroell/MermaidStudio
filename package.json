@@ -16,10 +16,14 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm test && npm run build"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/shantell-sans": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
     "@google/genai": "^3.11.1",
+    "@mermaid-js/plugin-hand-drawn": "13.0.0",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
-    "mermaid": "^11.12.1",
+    "mermaid": "13.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-zoom-pan-pinch": "^3.7.0",

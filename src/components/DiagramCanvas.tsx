@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import mermaid from 'mermaid';
+import { initialize, parse, render } from 'mermaid';
 import { TransformWrapper, TransformComponent, type ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 
 interface DiagramCanvasProps {
@@ -38,15 +38,15 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
 
   // Initialize Mermaid
   useEffect(() => {
-    mermaid.initialize({
+    initialize({
       startOnLoad: false,
       theme: 'base',
-      securityLevel: 'loose',
+      securityLevel: 'strict',
       fontFamily: 'Inter',
       flowchart: {
-        htmlLabels: true,
         curve: 'basis',
       },
+      output: { cssVariables: false },
     });
   }, []);
 
@@ -59,20 +59,17 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
     const renderDiagram = async () => {
       try {
         const id = `mermaid-${Date.now()}`;
-        if (!(await mermaid.parse(code))) {
+        if (!(await parse(code))) {
           throw new Error('Parsing failed');
         }
 
-        const { svg } = await mermaid.render(id, code);
+        const { svg } = await render(id, code);
 
         if (isMounted) {
-          // Clean the SVG to ensure it doesn't have restrictive styles that mess up zooming
-          // Mermaid often adds style="max-width: 100%" or specific widths which we want to override
-          // so the zoom library controls the size.
-          const cleanSvg = svg
-            .replace(/style="[^"]*"/g, '') // Remove inline styles (like max-width)
-            .replace(/width="[^"]*"/, '') // Remove width attribute
-            .replace(/height="[^"]*"/, ''); // Remove height attribute
+          // Mermaid sizes the root svg to its container. The zoom library sets the size instead.
+          const cleanSvg = svg.replace(/^<svg\b[^>]*>/, (root) =>
+            root.replace(/\s(?:width|height|style)="[^"]*"/g, ''),
+          );
 
           setSvgContent(cleanSvg);
           setLastCode(code);
