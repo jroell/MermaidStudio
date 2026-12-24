@@ -1,4 +1,4 @@
-/* The interface faces. Pictures register their own copies in src/picture/fonts.ts, from the same files. */
+/* The interface faces, in the weights it uses. Pictures register their own in src/picture/fonts.ts. */
 @font-face {
   font-family: 'Barlow';
   font-weight: 500;
@@ -17,9 +17,9 @@
 
 @font-face {
   font-family: 'JetBrains Mono';
-  font-weight: 100 800;
+  font-weight: 400;
   font-display: swap;
-  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212;
 }
 

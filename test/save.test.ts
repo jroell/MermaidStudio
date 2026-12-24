@@ -69,7 +69,7 @@ describe('the saved SVG file', () => {
 
   it.each([
     ['studio', ['Barlow 500', 'Barlow 600']],
-    ['blueprint', ['JetBrains Mono 100 800']],
+    ['blueprint', ['JetBrains Mono 400', 'JetBrains Mono 700']],
     ['sketch', ['Shantell Sans 300 800']],
     ['ink', []],
   ] as const)('carries the fonts %s is drawn in', async (style, faces) => {
@@ -156,10 +156,10 @@ describe('loading the fonts in the browser', () => {
       },
     );
 
-    await expect(loadFonts('JetBrains Mono', 'abc')).rejects.toThrow('NetworkError');
+    await expect(loadFonts('Shantell Sans', 'abc')).rejects.toThrow('NetworkError');
     online = true;
 
-    await expect(loadFonts('JetBrains Mono', 'abc')).resolves.toBeUndefined();
+    await expect(loadFonts('Shantell Sans', 'abc')).resolves.toBeUndefined();
     expect(added.size).toBe(1);
   });
 });

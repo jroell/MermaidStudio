@@ -1,14 +1,14 @@
-import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
 import { Compartment, type EditorState, type Extension } from '@codemirror/state';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { createLanguageService } from '@mermaid-js/language-service';
 import {
-  mermaidCompletion,
   mermaidCursorAst,
   mermaidLanguage,
   mermaidService,
   mermaidSnapshot,
 } from '@mermaid-js/language-service-codemirror';
+
+import { completionSupport } from './completion';
 
 const DELAY_MS = 180;
 const URI = 'diagram.mmd';
@@ -60,9 +60,7 @@ export function mermaidSupport(onCursor: (shapes: readonly string[]) => void): E
     known.of([]),
     followType,
     mermaidLanguage(),
-    mermaidCompletion(),
-    autocompletion({ icons: false }),
-    closeBrackets(),
+    completionSupport(),
     mermaidCursorAst(onCursor, { delay: DELAY_MS }),
   ];
 }

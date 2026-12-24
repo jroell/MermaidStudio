@@ -12,7 +12,6 @@ const colors = HighlightStyle.define([
   {
     tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword, tags.modifier, tags.typeName],
     color: 'var(--code-keyword)',
-    fontWeight: '600',
   },
   { tag: [tags.string, tags.content], color: 'var(--code-label)' },
   {
@@ -79,21 +78,6 @@ const theme = EditorView.theme({
     color: 'var(--ink)',
     boxShadow: '0 6px 20px -6px rgb(0 0 0 / 0.35)',
   },
-  // Named twice to come before CodeMirror's own rules for the list.
-  '.cm-tooltip.cm-tooltip-autocomplete > ul': {
-    maxHeight: '13em',
-    padding: '4px',
-    fontFamily: 'var(--mono)',
-    fontSize: '0.8125rem',
-  },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '6px 8px', borderRadius: '5px' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-    background: 'var(--accent)',
-    color: 'var(--panel)',
-  },
-  '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '700' },
-  '.cm-completionDetail': { fontFamily: 'var(--sans)', fontStyle: 'normal', opacity: '0.85' },
-  '.cm-completionInfo': { maxWidth: '260px', fontFamily: 'var(--sans)', fontSize: '0.8125rem' },
   '.cm-diagnostic': { maxWidth: '320px', padding: '8px 12px', fontFamily: 'var(--sans)', fontSize: '0.8125rem' },
   '.cm-diagnostic-error': { borderLeft: '3px solid var(--danger)' },
 });
