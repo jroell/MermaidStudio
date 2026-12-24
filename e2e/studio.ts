@@ -35,6 +35,40 @@ export class Studio {
     return this.page.locator('p:not([aria-live])', { hasText: text });
   }
 
+  /** For each label on screen, the brightness range at the same place in a saved PNG. A blank place gives 0. */
+  contrastBehindLabels(png: Buffer): Promise<{ label: string; contrast: number }[]> {
+    return this.picture
+      .locator('svg')
+      .first()
+      .evaluate(async (svg, base64) => {
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const pen = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+        pen.drawImage(image, 0, 0);
+        const frame = svg.getBoundingClientRect();
+        const scale = image.width / frame.width;
+        return [...svg.querySelectorAll('text')]
+          .filter((text) => text.textContent.trim() !== '')
+          .map((text) => {
+            const box = text.getBoundingClientRect();
+            const { data } = pen.getImageData(
+              Math.round((box.left - frame.left) * scale),
+              Math.round((box.top - frame.top) * scale),
+              Math.max(1, Math.round(box.width * scale)),
+              Math.max(1, Math.round(box.height * scale)),
+            );
+            let darkest = 255;
+            let lightest = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const brightness = (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
+              darkest = Math.min(darkest, brightness);
+              lightest = Math.max(lightest, brightness);
+            }
+            return { label: text.textContent.trim(), contrast: lightest - darkest };
+          });
+      }, png.toString('base64'));
+  }
+
   async answerFixes(status: number, body: object): Promise<void> {
     await this.page.route('**/api/generate', (route) => route.fulfill({ status, json: body }));
   }

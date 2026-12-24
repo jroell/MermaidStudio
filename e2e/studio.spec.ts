@@ -16,20 +16,34 @@ test('first screen shows a finished diagram with no label cut off', async ({ stu
   for (const { text, room } of labels) expect(room, `room beside "${text}"`).toBeGreaterThan(4);
 });
 
-test('Download PNG saves a file at twice the picture size', async ({ studio, page }) => {
-  await studio.open();
-  const size = await page.getByText(/^\d+ × \d+ px$/).innerText();
-  const [width, height] = size.split(/\D+/).map(Number);
+const SAVED_TYPES = [
+  { file: 'flowchart.png', text: 'flowchart TD\n  a[Beans arrive] --> b[Roast day]\n' },
+  { file: 'sequence-diagram.png', text: 'sequenceDiagram\n  You->>Shop: Two coffees\n  Shop-->>You: Coming up\n' },
+  { file: 'cups-sold.png', text: 'pie title Cups sold\n  "Filter" : 60\n  "Espresso" : 40\n' },
+];
 
-  const download = page.waitForEvent('download');
-  await studio.button('Download PNG').click();
-  const file = await download;
-  const bytes = await readFile(await file.path());
+for (const { file, text } of SAVED_TYPES) {
+  test(`Download PNG saves ${file} at twice the size with every label in it`, async ({ studio, page }) => {
+    await studio.open();
+    const firstWord = /[A-Z]\w+ \w+/.exec(text)![0];
+    await studio.write(text);
+    await expect(studio.picture).toContainText(firstWord);
+    const size = await page.getByText(/^\d+ × \d+ px$/).innerText();
+    const [width, height] = size.split(/\D+/).map(Number);
 
-  expect(file.suggestedFilename()).toBe('flowchart.png');
-  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
-  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([width! * 2, height! * 2]);
-});
+    const download = page.waitForEvent('download');
+    await studio.button('Download PNG').click();
+    const saved = await download;
+    const bytes = await readFile(await saved.path());
+
+    expect(saved.suggestedFilename()).toBe(file);
+    expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([width! * 2, height! * 2]);
+    const labels = await studio.contrastBehindLabels(bytes);
+    expect(labels.length).toBeGreaterThan(1);
+    for (const { label, contrast } of labels) expect(contrast, `contrast at "${label}"`).toBeGreaterThan(80);
+  });
+}
 
 test('a missing bracket marks its line and keeps the last picture', async ({ studio }) => {
   await studio.open();
@@ -58,6 +72,19 @@ test('a suggested fix can be accepted and then undone', async ({ studio }) => {
   await expect(studio.editor).toContainText('check{Reads well?}');
 
   await studio.editor.press('ControlOrMeta+z');
+  await expect(studio.editor).not.toContainText('check{Reads well?}');
+  await expect(studio.button('Suggest a fix')).toBeVisible();
+});
+
+test('Put mine back returns the text as it was before the suggested fix', async ({ studio }) => {
+  await studio.answerFixes(200, { code: REPAIRED });
+  await studio.open();
+  await studio.write(BROKEN);
+  await studio.button('Suggest a fix').click();
+  await expect(studio.editor).toContainText('check{Reads well?}');
+
+  await studio.button('Put mine back').click();
+  await expect(studio.editor).toContainText('check{Reads well?');
   await expect(studio.editor).not.toContainText('check{Reads well?}');
   await expect(studio.button('Suggest a fix')).toBeVisible();
 });
