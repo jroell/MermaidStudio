@@ -25,7 +25,6 @@ test-results
 *.sw?
 WARP.md
 CLAUDE.md
-AGENTS.md
 
 # Local secrets and Vercel output
 .env
