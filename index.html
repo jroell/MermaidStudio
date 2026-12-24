@@ -1,11 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mermaid Pro Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <script>
       tailwind.config = {
         theme: {
@@ -16,7 +19,7 @@
             },
           },
         },
-      }
+      };
     </script>
     <style>
       /* Custom scrollbar for the editor */
@@ -34,7 +37,7 @@
       .custom-scrollbar::-webkit-scrollbar-thumb:hover {
         background: #a8a8a8;
       }
-      
+
       /* Mermaid Interaction Styles */
       .node-dimmed {
         opacity: 0.15 !important;
@@ -51,11 +54,11 @@
       .edge-highlighted {
         opacity: 1 !important;
         stroke-width: 3px !important;
-        stroke: #4F46E5 !important;
+        stroke: #4f46e5 !important;
         filter: drop-shadow(0 0 4px rgba(79, 70, 229, 0.4));
       }
     </style>
-</head>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>

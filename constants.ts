@@ -1,4 +1,4 @@
-import type { DiagramExample } from "./types";
+import type { DiagramExample } from './types';
 
 export const EXAMPLES: [DiagramExample, ...DiagramExample[]] = [
   {
@@ -9,7 +9,7 @@ export const EXAMPLES: [DiagramExample, ...DiagramExample[]] = [
     B -->|Yes| C[Great!]
     B -->|No| D[Debug]
     D --> B
-    C --> E[End]`
+    C --> E[End]`,
   },
   {
     id: 'sequence',
@@ -23,7 +23,7 @@ export const EXAMPLES: [DiagramExample, ...DiagramExample[]] = [
         System->>User: Token
     else Invalid
         System->>User: Error
-    end`
+    end`,
   },
   {
     id: 'mindmap',
@@ -39,15 +39,15 @@ export const EXAMPLES: [DiagramExample, ...DiagramExample[]] = [
       Gantt Charts
     Usage
       Documentation
-      Live Editor`
+      Live Editor`,
   },
   {
     id: 'broken',
     name: 'Broken (Test AI)',
     code: `flowchart TD
     A[Start] --> B{Missing Bracket
-    B --> C[End]` 
-  }
+    B --> C[End]`,
+  },
 ];
 
 export const INITIAL_CODE = EXAMPLES[0].code;

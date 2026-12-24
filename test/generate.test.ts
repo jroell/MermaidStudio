@@ -167,7 +167,11 @@ describe('fix endpoint usage recording', () => {
     // 1200 input tokens at $2/M plus 1000 output tokens at $12/M.
     const expectedUsd = 0.0144;
     expect(redis.incrbyfloat).toHaveBeenCalledTimes(2);
-    expect(redis.incrbyfloat).toHaveBeenNthCalledWith(1, 'spend:mermaid-studio:2026-09-25', expect.closeTo(expectedUsd, 10));
+    expect(redis.incrbyfloat).toHaveBeenNthCalledWith(
+      1,
+      'spend:mermaid-studio:2026-09-25',
+      expect.closeTo(expectedUsd, 10),
+    );
     expect(redis.incrbyfloat).toHaveBeenNthCalledWith(2, 'spend:all:2026-09-25', expect.closeTo(expectedUsd, 10));
   });
 

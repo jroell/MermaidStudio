@@ -20,23 +20,23 @@ const handleDownload = () => {
   // Create a canvas via html2canvas (captures styles better than raw SVG conversion sometimes)
   // Or simpler: Convert SVG string to Blob
   const svgData = new XMLSerializer().serializeToString(svgElement);
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
   const img = new Image();
 
-  const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+  const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
 
   img.addEventListener('load', () => {
     canvas.width = width * 2; // High res
     canvas.height = height * 2;
-    if(ctx) {
-      ctx.fillStyle = "white";
+    if (ctx) {
+      ctx.fillStyle = 'white';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, width * 2, height * 2);
 
-      const pngUrl = canvas.toDataURL("image/png");
-      const downloadLink = document.createElement("a");
+      const pngUrl = canvas.toDataURL('image/png');
+      const downloadLink = document.createElement('a');
       downloadLink.href = pngUrl;
       downloadLink.download = `diagram-${Date.now()}.png`;
       document.body.appendChild(downloadLink);
@@ -70,7 +70,7 @@ const App: React.FC = () => {
 
   const handleFix = async () => {
     if (!code || !error) return;
-    
+
     setIsFixing(true);
     try {
       const fixedCode = await fixMermaidCode(code, error);
@@ -78,12 +78,16 @@ const App: React.FC = () => {
       // Wait a moment for render, then clear error if successful
       setTimeout(() => {
         if (!document.querySelector('.error-banner')) {
-            setError(null);
+          setError(null);
         }
       }, 500);
     } catch (err) {
-      console.error("Auto-Fix failed:", err);
-      alert(err instanceof AutoFixError ? err.message : "Failed to auto-fix code. Please check your internet connection and try again.");
+      console.error('Auto-Fix failed:', err);
+      alert(
+        err instanceof AutoFixError
+          ? err.message
+          : 'Failed to auto-fix code. Please check your internet connection and try again.',
+      );
     } finally {
       setIsFixing(false);
     }
@@ -91,9 +95,9 @@ const App: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-white text-gray-900 overflow-hidden font-sans">
-      <Toolbar 
-        viewMode={viewMode} 
-        setViewMode={setViewMode} 
+      <Toolbar
+        viewMode={viewMode}
+        setViewMode={setViewMode}
         onDownload={handleDownload}
         zoomControls={zoomControls}
         scale={zoomScale}
@@ -102,27 +106,23 @@ const App: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Editor Pane */}
         {(viewMode === ViewMode.Split || viewMode === ViewMode.EditorOnly) && (
-          <div className={`${viewMode === ViewMode.Split ? 'w-1/3 min-w-[350px]' : 'w-full'} h-full transition-all duration-300 ease-in-out z-10 shadow-xl`}>
-            <EditorPanel 
-              code={code} 
-              setCode={setCode} 
-              error={error}
-              isFixing={isFixing}
-              onFix={handleFix}
-            />
+          <div
+            className={`${viewMode === ViewMode.Split ? 'w-1/3 min-w-[350px]' : 'w-full'} h-full transition-all duration-300 ease-in-out z-10 shadow-xl`}
+          >
+            <EditorPanel code={code} setCode={setCode} error={error} isFixing={isFixing} onFix={handleFix} />
           </div>
         )}
 
         {/* Preview Pane */}
         {(viewMode === ViewMode.Split || viewMode === ViewMode.ViewOnly) && (
           <div className="flex-1 h-full relative z-0">
-             <DiagramCanvas 
-                code={code}
-                onError={handleError}
-                onSuccess={handleSuccess}
-                setZoomControls={setZoomControls}
-                onZoomChange={handleZoomChange}
-             />
+            <DiagramCanvas
+              code={code}
+              onError={handleError}
+              onSuccess={handleSuccess}
+              setZoomControls={setZoomControls}
+              onZoomChange={handleZoomChange}
+            />
           </div>
         )}
       </div>

@@ -63,7 +63,10 @@ function buildPrompt({ code, errorMessage }: FixInput): string {
 
 /** Strips a markdown fence if the model added one despite the instructions. */
 function cleanFixedCode(text: string): string {
-  return text.replace(/^```mermaid\n/, '').replace(/^```\n/, '').replace(/\n```$/, '');
+  return text
+    .replace(/^```mermaid\n/, '')
+    .replace(/^```\n/, '')
+    .replace(/\n```$/, '');
 }
 
 export function createFixHandler({ guard, gemini }: { guard: FixGuard; gemini: GeminiClient }) {

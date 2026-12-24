@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AutoFixError, fixMermaidCode } from '../services/geminiService';
 
 function stubFetch(status: number, body: string) {
-  const fetchMock = vi.fn<typeof fetch>(async () => new Response(body, { status, headers: { 'content-type': 'application/json' } }));
+  const fetchMock = vi.fn<typeof fetch>(
+    async () => new Response(body, { status, headers: { 'content-type': 'application/json' } }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }

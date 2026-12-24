@@ -2,7 +2,10 @@ const FIX_ENDPOINT = '/api/generate';
 
 /** A failed Auto-Fix request whose message comes from the server and can be shown to the user as is. */
 export class AutoFixError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
     this.name = 'AutoFixError';
   }
