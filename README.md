@@ -1,6 +1,6 @@
 ## Run Locally
 
-**Prerequisites:** Node.js 22 and the [Vercel CLI](https://vercel.com/docs/cli)
+**Prerequisites:** Node.js 26 and the [Vercel CLI](https://vercel.com/docs/cli)
 
 1. Install dependencies:
    `npm install`
