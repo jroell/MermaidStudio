@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EXAMPLES } from '../src/picture/examples';
+import { loadFonts } from '../src/picture/fonts';
 import { draw, type Picture } from '../src/picture/render';
 import { STYLE_IDS, type StyleId } from '../src/picture/styles';
 import { fileName, svgFile } from '../src/save/file';
@@ -133,5 +134,32 @@ describe('the PNG size', () => {
     expect(size.width).toBeLessThanOrEqual(16_384);
     expect(size.width * size.height).toBeLessThanOrEqual(100_000_000);
     expect(size.note).toMatch(/^Saved at 0\.\d+x\. 2x would be too large for a browser\.$/);
+  });
+});
+
+describe('loading the fonts in the browser', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks for a file again after its download failed, so trying again can work', async () => {
+    let online = false;
+    const added = new Set<unknown>();
+    vi.stubGlobal('document', { fonts: added });
+    // Like the real one: a face that failed stays failed however often it is asked.
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        result: Promise<void> | undefined;
+        load() {
+          this.result ??= online ? Promise.resolve() : Promise.reject(new Error('NetworkError'));
+          return this.result;
+        }
+      },
+    );
+
+    await expect(loadFonts('JetBrains Mono', 'abc')).rejects.toThrow('NetworkError');
+    online = true;
+
+    await expect(loadFonts('JetBrains Mono', 'abc')).resolves.toBeUndefined();
+    expect(added.size).toBe(1);
   });
 });

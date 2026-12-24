@@ -51,7 +51,7 @@ const faces = new Map<string, FontFace>();
 /** Waits for the faces the text needs, so Mermaid never measures with a fallback font. Browser only. */
 export async function loadFonts(family: FontFamily, text: string): Promise<void> {
   await Promise.all(
-    fontFilesFor(family, text).map((f) => {
+    fontFilesFor(family, text).map(async (f) => {
       let face = faces.get(f.url);
       if (!face) {
         face = new FontFace(family, `url("${f.url}") format("woff2")`, {
@@ -61,7 +61,14 @@ export async function loadFonts(family: FontFamily, text: string): Promise<void>
         faces.set(f.url, face);
         document.fonts.add(face);
       }
-      return face.load();
+      try {
+        await face.load();
+      } catch (error) {
+        // A failed face never retries, so drop it and let the next drawing make a new one.
+        faces.delete(f.url);
+        document.fonts.delete(face);
+        throw error;
+      }
     }),
   );
 }
