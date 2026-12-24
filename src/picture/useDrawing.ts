@@ -71,5 +71,9 @@ export function useDrawing(code: string, style: StyleId, scene: number): Drawing
     };
   }, [code, style, scene, attempt]);
 
-  return { picture, problem, state, retry: () => setAttempt((n) => n + 1) };
+  const retry = () => {
+    setState('slow');
+    setAttempt((n) => n + 1);
+  };
+  return { picture, problem, state, retry };
 }
