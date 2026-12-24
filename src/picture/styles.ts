@@ -98,7 +98,7 @@ export const STYLES: Record<StyleId, Style> = {
     lines: ['#BBD3FF', '#6FA3FF', '#FFFFFF', '#8FC7E8', '#A9B9F5', '#7FE0E0', '#D5E3FF', '#5E8FE6'],
     series: [
       ['#143F87', '#BBD3FF'],
-      ['#2B65BF', '#BBD3FF'],
+      ['#2760B6', '#BBD3FF'],
       ['#0E2F66', '#BBD3FF'],
       ['#1E56AE', '#BBD3FF'],
       ['#103573', '#BBD3FF'],

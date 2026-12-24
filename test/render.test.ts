@@ -100,6 +100,24 @@ describe('the six styles', () => {
   });
 });
 
+describe('the timeline boxes, which Mermaid recolors itself in dark styles', () => {
+  it.each(STYLE_IDS)('keep their labels at a contrast of at least 4.5 in %s', async (styleId) => {
+    const timeline = EXAMPLES.find((example) => example.id === 'timeline')!;
+    const result = await draw(timeline.code, styleId);
+    if (!result.ok) throw new Error(JSON.stringify(result));
+
+    const boxes = [
+      ...result.svg.matchAll(/class="node-bkg" [^>]*?fill="(#\w{6})"(?:(?!<\/g>)[\s\S])*?<text [^>]*?fill="(#\w{6})"/g),
+    ];
+
+    expect(boxes.length).toBeGreaterThanOrEqual(12);
+    const unreadable = boxes.flatMap(([, fill = '', text = '']) =>
+      contrast(text, fill) >= 4.5 ? [] : [`${text} on ${fill} is ${contrast(text, fill).toFixed(2)}`],
+    );
+    expect(unreadable).toEqual([]);
+  });
+});
+
 describe('a diagram from a stranger', () => {
   it('has a javascript link removed and keeps an ordinary one', async () => {
     const { svg } = await picture(

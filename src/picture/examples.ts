@@ -139,7 +139,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'git',
     name: 'Git branches',
     code: `gitGraph
-    commit id: "first draft"
+    commit id: "draft"
     branch redesign
     commit id: "new layout"
     commit id: "dark mode"
