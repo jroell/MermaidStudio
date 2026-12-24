@@ -35,6 +35,38 @@ export class Studio {
     return this.page.locator('p:not([aria-live])', { hasText: text });
   }
 
+  /** For each label on the sheet, the brightness range at the same place in a saved PNG. A blank place gives 0. */
+  contrastAtLabels(png: Buffer): Promise<{ label: string; contrast: number }[]> {
+    return this.picture.evaluate(async (figure, base64) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const pen = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+      pen.drawImage(image, 0, 0);
+      const sheet = figure.parentElement!.getBoundingClientRect();
+      const scale = image.width / sheet.width;
+      return [...figure.querySelectorAll('text')]
+        .filter((text) => text.textContent.trim() !== '')
+        .map((text) => {
+          const box = text.getBoundingClientRect();
+          const { data } = pen.getImageData(
+            Math.round((box.left - sheet.left) * scale),
+            Math.round((box.top - sheet.top) * scale),
+            Math.max(1, Math.round(box.width * scale)),
+            Math.max(1, Math.round(box.height * scale)),
+          );
+          const brightness = Array.from(
+            { length: data.length / 4 },
+            (_, i) => (data[i * 4]! + data[i * 4 + 1]! + data[i * 4 + 2]!) / 3,
+          );
+          const [darkest, lightest] = brightness.reduce(
+            ([low, high], value) => [Math.min(low, value), Math.max(high, value)],
+            [255, 0],
+          );
+          return { label: text.textContent.trim(), contrast: lightest - darkest };
+        });
+    }, png.toString('base64'));
+  }
+
   async answerFixes(status: number, body: object): Promise<void> {
     await this.page.route('**/api/generate', (route) => route.fulfill({ status, json: body }));
   }
