@@ -15,8 +15,9 @@ export type Picture = {
   height: number;
   /** What the picture does not show as written, in words for the visitor. */
   notes: string[];
-  /** The text the picture was drawn from. */
+  /** The text and style the picture was drawn from. */
   code: string;
+  style: StyleId;
 };
 
 export type Problem =
@@ -58,7 +59,8 @@ export async function draw(code: string, styleId: StyleId): Promise<Picture | Pr
     if (config.theme && config.theme !== 'base') {
       notes.add('This diagram sets its own theme, so Style has no effect on it.');
     }
-    return { ok: true, svg: unsized(svg), width: result.width, height: result.height, notes: [...notes], code };
+    const { width, height } = result;
+    return { ok: true, svg: unsized(svg), width, height, notes: [...notes], code, style: styleId };
   } catch (error) {
     if (!(error instanceof MermaidError)) throw error;
     return describe(error, code);

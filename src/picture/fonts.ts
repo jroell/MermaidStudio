@@ -35,7 +35,7 @@ const FILES: Record<FontFamily, readonly FontFile[]> = {
 };
 
 /** The files of a family that hold at least one character of the text. */
-function fontFilesFor(family: FontFamily, text: string): FontFile[] {
+export function fontFilesFor(family: FontFamily, text: string): FontFile[] {
   const points = [...new Set(text)].map((character) => character.codePointAt(0)!);
   return FILES[family].filter((f) => {
     const ranges = f.unicodeRange.split(',').map((range) => {
