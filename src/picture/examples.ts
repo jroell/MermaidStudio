@@ -1,7 +1,7 @@
 export type Example = { id: string; name: string; code: string };
 
 /** What a first visit shows. */
-const FLOWCHART: Example = {
+export const FLOWCHART: Example = {
   id: 'flowchart',
   name: 'Flowchart',
   code: `flowchart TD
