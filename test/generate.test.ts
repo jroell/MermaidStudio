@@ -33,9 +33,9 @@ function fakeGemini(result: Awaited<ReturnType<GeminiClient['models']['generateC
 
 function fakeRedis(overrides: Partial<Record<'get' | 'incrbyfloat' | 'expire', (...args: unknown[]) => unknown>> = {}) {
   const redis = {
-    get: vi.fn(overrides.get ?? (async () => null)),
-    incrbyfloat: vi.fn(overrides.incrbyfloat ?? (async () => 0)),
-    expire: vi.fn(overrides.expire ?? (async () => 1)),
+    get: vi.fn<(...args: unknown[]) => unknown>(overrides.get ?? (async () => null)),
+    incrbyfloat: vi.fn<(...args: unknown[]) => unknown>(overrides.incrbyfloat ?? (async () => 0)),
+    expire: vi.fn<(...args: unknown[]) => unknown>(overrides.expire ?? (async () => 1)),
   };
   return { redis, asRedis: redis as unknown as Redis };
 }
@@ -53,7 +53,7 @@ function realGuard(redis: Redis) {
 }
 
 function allowingGuard(record: FixGuard['record'] = vi.fn<FixGuard['record']>(async () => 0)): FixGuard {
-  return { check: vi.fn(async () => ({ ok: true as const })), record };
+  return { check: vi.fn<FixGuard['check']>(async () => ({ ok: true })), record };
 }
 
 afterEach(() => {
@@ -101,7 +101,7 @@ describe('fix endpoint refusals', () => {
       { status: 429, headers: { 'content-type': 'application/json', 'Retry-After': '120' } },
     );
     const record = vi.fn<FixGuard['record']>(async () => 0);
-    const guard: FixGuard = { check: vi.fn(async () => ({ ok: false as const, response: refusal })), record };
+    const guard: FixGuard = { check: vi.fn<FixGuard['check']>(async () => ({ ok: false, response: refusal })), record };
     const gemini = fakeGemini({ text: FIXED });
 
     const response = await createFixHandler({ guard, gemini: gemini.client })(fixRequest(BROKEN));

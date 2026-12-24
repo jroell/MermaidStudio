@@ -26,8 +26,8 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
   }, [setZoomControls]);
 
   // Stable transform handler
-  const handleTransform = useCallback((e: any) => {
-    onZoomChange(e.state.scale);
+  const handleTransform = useCallback((_ref: unknown, state: { scale: number }) => {
+    onZoomChange(state.scale);
   }, [onZoomChange]);
 
   // Initialize Mermaid
@@ -73,9 +73,9 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
           onSuccess();
           setSelectedNode(null);
         }
-      } catch (err: any) {
+      } catch (err) {
         if (isMounted) {
-            const msg = err.message || (typeof err === 'string' ? err : 'Unknown rendering error');
+            const msg = (err instanceof Error && err.message) || (typeof err === 'string' ? err : 'Unknown rendering error');
             onError(msg);
         }
       }
@@ -86,7 +86,8 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
     return () => {
       isMounted = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Redraws on a text change only.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
   }, [code]);
 
   // Post-Render Auto-Fit Logic
@@ -181,6 +182,8 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
         }
     });
 
+  // svgContent re-applies the highlight after a redraw.
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [selectedNode, svgContent]);
 
   return (
@@ -209,6 +212,7 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
                     contentClass="w-full h-full"
                     wrapperStyle={{ width: "100%", height: "100%" }}
                 >
+                    {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
                     <div 
                         ref={containerRef}
                         className="w-full h-full flex items-center justify-center p-20 min-h-screen origin-center"

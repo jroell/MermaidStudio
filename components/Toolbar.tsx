@@ -53,6 +53,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ viewMode, setViewMode, onDownload, zo
               onClick={() => zoomControls.zoomOut()}
               className="p-2 hover:bg-gray-100 text-gray-600 rounded-l-lg border-r border-gray-200"
               title="Zoom Out"
+              aria-label="Zoom out"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" /></svg>
             </button>
@@ -67,6 +68,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ viewMode, setViewMode, onDownload, zo
               onClick={() => zoomControls.zoomIn()}
               className="p-2 hover:bg-gray-100 text-gray-600 rounded-r-lg border-l border-gray-200"
               title="Zoom In"
+              aria-label="Zoom in"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             </button>

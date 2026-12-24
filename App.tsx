@@ -8,6 +8,46 @@ import { INITIAL_CODE } from './constants';
 import { ViewMode } from './types';
 import { AutoFixError, fixMermaidCode } from './services/geminiService';
 
+const handleDownload = () => {
+  const svgElement = document.querySelector('.mermaid svg') as SVGSVGElement;
+  if (!svgElement) return;
+
+  // Method 1: Get bounding box for better cropping
+  const bbox = svgElement.getBBox();
+  const width = bbox.width + 40; // padding
+  const height = bbox.height + 40;
+
+  // Create a canvas via html2canvas (captures styles better than raw SVG conversion sometimes)
+  // Or simpler: Convert SVG string to Blob
+  const svgData = new XMLSerializer().serializeToString(svgElement);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const img = new Image();
+
+  const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+
+  img.addEventListener('load', () => {
+    canvas.width = width * 2; // High res
+    canvas.height = height * 2;
+    if(ctx) {
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, width * 2, height * 2);
+
+      const pngUrl = canvas.toDataURL("image/png");
+      const downloadLink = document.createElement("a");
+      downloadLink.href = pngUrl;
+      downloadLink.download = `diagram-${Date.now()}.png`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    }
+    URL.revokeObjectURL(url);
+  });
+  img.src = url;
+};
+
 const App: React.FC = () => {
   const [code, setCode] = useState<string>(INITIAL_CODE);
   const [error, setError] = useState<string | null>(null);
@@ -47,46 +87,6 @@ const App: React.FC = () => {
     } finally {
       setIsFixing(false);
     }
-  };
-
-  const handleDownload = async () => {
-    const svgElement = document.querySelector('.mermaid svg') as SVGSVGElement;
-    if (!svgElement) return;
-
-    // Method 1: Get bounding box for better cropping
-    const bbox = svgElement.getBBox();
-    const width = bbox.width + 40; // padding
-    const height = bbox.height + 40;
-    
-    // Create a canvas via html2canvas (captures styles better than raw SVG conversion sometimes)
-    // Or simpler: Convert SVG string to Blob
-    const svgData = new XMLSerializer().serializeToString(svgElement);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-    
-    const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(svgBlob);
-
-    img.onload = () => {
-      canvas.width = width * 2; // High res
-      canvas.height = height * 2;
-      if(ctx) {
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, width * 2, height * 2);
-        
-        const pngUrl = canvas.toDataURL("image/png");
-        const downloadLink = document.createElement("a");
-        downloadLink.href = pngUrl;
-        downloadLink.download = `diagram-${Date.now()}.png`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
   };
 
   return (
