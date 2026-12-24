@@ -1,3 +1,4 @@
+import { toBase64 } from '../base64';
 import { MARGINS, paperColor, type Background, type Margin } from '../diagram';
 import { fontFilesFor } from '../picture/fonts';
 import type { Picture } from '../picture/render';
@@ -58,7 +59,7 @@ async function fontStyle(picture: Picture, readFont: ReadFont): Promise<string> 
   if (!family) return '';
   const faces = await Promise.all(
     fontFilesFor(family, picture.svg).map(async ({ url, weight, unicodeRange }) => {
-      const data = base64(new Uint8Array(await readFont(url)));
+      const data = toBase64(new Uint8Array(await readFont(url)));
       return (
         `@font-face{font-family:"${family}";font-weight:${weight};unicode-range:${unicodeRange};` +
         `src:url(data:font/woff2;base64,${data}) format("woff2")}`
@@ -66,11 +67,4 @@ async function fontStyle(picture: Picture, readFont: ReadFont): Promise<string> 
     }),
   );
   return `<style>${faces.join('')}</style>`;
-}
-
-// btoa takes a string, and a font is too large to spread into one call.
-function base64(bytes: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
 }

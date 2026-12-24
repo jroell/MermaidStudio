@@ -185,3 +185,7 @@ export const STYLES: Record<StyleId, Style> = {
 
 /** In the order the style picker shows them. */
 export const STYLE_IDS: readonly StyleId[] = ['studio', 'ink', 'blueprint', 'riso', 'night', 'sketch'];
+
+export function isStyleId(value: string): value is StyleId {
+  return (STYLE_IDS as readonly string[]).includes(value);
+}
