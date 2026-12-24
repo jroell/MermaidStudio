@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Diagram } from '../src/diagram';
-import { draftSaver, FIRST_DIAGRAM, loadDraft, openDiagram, saveDraft } from '../src/draft/draft';
+import { draftSaver, FIRST_DIAGRAM, forgetPrevious, loadDraft, openDiagram, saveDraft } from '../src/draft/draft';
 import { shareHash } from '../src/share/codec';
 
 const MINE: Diagram = { code: 'flowchart LR\n  Mine --> Work', style: 'ink', background: 'white', margin: 's' };
@@ -13,6 +13,7 @@ function browserStorage(overrides: Partial<Storage> = {}) {
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
     ...overrides,
   });
   return items;
@@ -107,6 +108,16 @@ describe('opening a shared link', () => {
     expect(address).toHaveBeenCalledWith('/');
     // A reload, now without the link, shows the same diagram.
     expect((await open(null)).diagram).toEqual(THEIRS);
+  });
+
+  it('still offers the visitor draft after a reload, until it is opened or dismissed', async () => {
+    saveDraft(MINE);
+    await open(THEIRS);
+
+    expect(await open(null)).toEqual({ diagram: THEIRS, damagedLink: false, previous: MINE });
+
+    forgetPrevious();
+    expect((await open(null)).previous).toBeNull();
   });
 
   it('offers no earlier draft on a first visit', async () => {

@@ -15,7 +15,7 @@ export type Opened = {
   diagram: Diagram;
   /** The link could not be read, so the visitor's own draft is shown instead. */
   damagedLink: boolean;
-  /** The visitor's own draft, set aside to show a shared diagram. */
+  /** The visitor's own draft, set aside by a shared diagram and offered until `forgetPrevious`. */
   previous: Diagram | null;
 };
 
@@ -36,6 +36,19 @@ function write(key: string, { diagram, shared }: Stored): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+function loadPrevious(): Diagram | null {
+  return read(PREVIOUS_KEY)?.diagram ?? null;
+}
+
+/** Stops offering the draft that a shared diagram set aside. */
+export function forgetPrevious(): void {
+  try {
+    localStorage.removeItem(PREVIOUS_KEY);
+  } catch {
+    // Nothing was stored, so there is nothing to forget.
   }
 }
 
@@ -78,7 +91,7 @@ export async function openDiagram(
 ): Promise<Opened> {
   const link = await readShareHash(page.hash);
   if (link.kind !== 'diagram') {
-    return { diagram: loadDraft(), damagedLink: link.kind === 'damaged', previous: null };
+    return { diagram: loadDraft(), damagedLink: link.kind === 'damaged', previous: loadPrevious() };
   }
 
   const current = read(KEY);
@@ -87,6 +100,5 @@ export async function openDiagram(
   if (!ownWork || write(PREVIOUS_KEY, current)) {
     if (write(KEY, { diagram: link.diagram, shared: true })) replaceAddress(page.pathname + page.search);
   }
-  const previous = read(PREVIOUS_KEY)?.diagram ?? null;
-  return { diagram: link.diagram, damagedLink: false, previous };
+  return { diagram: link.diagram, damagedLink: false, previous: loadPrevious() };
 }
