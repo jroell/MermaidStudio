@@ -1,0 +1,14 @@
+.drawing,
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing [data-ast] {
+  cursor: pointer;
+}
+
+.drawing .atCursor > :is(rect, polygon, path, circle, ellipse) {
+  stroke-width: 3.5px;
+}

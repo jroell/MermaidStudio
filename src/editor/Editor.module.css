@@ -1,13 +1,18 @@
 .editor {
-  width: 100%;
+  --editor-size: 0.875rem;
+
   min-height: 0;
-  padding: 12px 16px;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: none;
-  font-family: var(--mono);
-  font-size: 0.875rem;
-  font-variant-ligatures: none;
-  line-height: 1.65;
+  overflow: hidden;
+}
+
+/* A bar at the edge, because a ring around text that nearly always has focus is noise. */
+.editor:has(:global(.cm-focused)) {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@container app (max-width: 767px) {
+  .editor {
+    /* iOS zooms the page when text under 16 px takes focus. */
+    --editor-size: 1rem;
+  }
 }

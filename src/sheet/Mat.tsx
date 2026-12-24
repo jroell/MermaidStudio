@@ -5,6 +5,7 @@ import type { Picture } from '../picture/render';
 import { STYLES } from '../picture/styles';
 import { fileSize } from '../save/file';
 import styles from './Mat.module.css';
+import { Drawing } from './Drawing';
 import { fitView, type Size } from './view';
 
 const BLANK: Size = { width: 460, height: 340 };
@@ -12,12 +13,15 @@ const BLANK: Size = { width: 460, height: 340 };
 type Props = {
   picture: Picture | null;
   diagram: Diagram;
+  /** The shapes the editor's cursor is in, innermost first. */
+  cursorShapes: readonly string[];
+  onPick: (shape: string, byMouse: boolean) => void;
   /** What an empty sheet says while there is no picture. */
   blank: ReactNode;
 };
 
 /** The cutting mat with the sheet on it: exactly the picture that will be saved. */
-export function Mat({ picture, diagram, blank }: Props) {
+export function Mat({ picture, diagram, cursorShapes, onPick, blank }: Props) {
   const { background, margin } = diagram;
   const mat = useRef<HTMLElement>(null);
   const [matSize, setMatSize] = useState<Size | null>(null);
@@ -50,11 +54,7 @@ export function Mat({ picture, diagram, blank }: Props) {
           }}
         >
           {picture ? (
-            <figure
-              aria-label="Picture of your diagram"
-              className={styles.drawing}
-              dangerouslySetInnerHTML={{ __html: picture.svg }}
-            />
+            <Drawing svg={picture.svg} cursorShapes={cursorShapes} onPick={onPick} />
           ) : (
             <div className={styles.blank}>{blank}</div>
           )}
