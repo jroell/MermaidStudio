@@ -7,13 +7,16 @@ import { useDraft } from './draft/useDraft';
 import { Editor, type EditorHandle } from './editor/Editor';
 import { Notice } from './editor/Notice';
 import { StatusStrip } from './editor/StatusStrip';
+import { Gallery } from './examples/Gallery';
 import { useFix } from './fix/useFix';
+import type { Example } from './picture/examples';
 import { useDrawing } from './picture/useDrawing';
 import { CopyByHand } from './save/CopyByHand';
 import { fileSize } from './save/file';
 import { useSave } from './save/useSave';
 import { Mat } from './sheet/Mat';
 import { Tray } from './tray/Tray';
+import { Button } from './ui/Button';
 import { Logo } from './ui/Logo';
 import { ThemeButton } from './ui/ThemeButton';
 import { Toast, useToast } from './ui/Toast';
@@ -32,6 +35,7 @@ export function App({ opened }: { opened: Opened }) {
   const { notice, notify, close } = useToast();
   const save = useSave(diagram, picture, notify);
   const [cursorShapes, setCursorShapes] = useState<readonly string[]>([]);
+  const [gallery, setGallery] = useState(false);
   const [damagedLink, setDamagedLink] = useState(opened.damagedLink);
   const [previous, setPrevious] = useState(opened.previous);
   useVisibleHeight();
@@ -43,6 +47,11 @@ export function App({ opened }: { opened: Opened }) {
     editor.current!.replace(next.code);
     setDiagram(next);
     setScene((n) => n + 1);
+  };
+  const loadExample = ({ code }: Example) => {
+    const before = diagram;
+    load({ ...diagram, code });
+    notify({ text: 'Example loaded.', action: { label: 'Undo', run: () => load(before) } });
   };
   const dropPrevious = () => {
     forgetPrevious();
@@ -69,6 +78,7 @@ export function App({ opened }: { opened: Opened }) {
           <header className={styles.name}>
             <Logo size={28} />
             <h1>Mermaid Studio</h1>
+            <Button onClick={() => setGallery(true)}>Examples</Button>
             <ThemeButton />
           </header>
           <Editor
@@ -124,7 +134,15 @@ export function App({ opened }: { opened: Opened }) {
             onPick={(shape, byMouse) => editor.current?.selectShape(shape, byMouse)}
             blank={
               problem?.reason === 'empty' ? (
-                <p>Write a diagram, and its picture appears here.</p>
+                <>
+                  <p>
+                    Write a diagram <span className={styles.beside}>on the left</span>
+                    <span className={styles.below}>below</span>, or start from an example.
+                  </p>
+                  <Button look="outlined" onClick={() => setGallery(true)}>
+                    Examples
+                  </Button>
+                </>
               ) : (
                 problem && <p>The picture appears here once the text can be drawn.</p>
               )
@@ -135,6 +153,7 @@ export function App({ opened }: { opened: Opened }) {
           <Tray diagram={diagram} onChange={change} picture={picture} save={save} nothing={nothingToSave} />
         </div>
       </main>
+      {gallery && <Gallery style={diagram.style} onPick={loadExample} onClose={() => setGallery(false)} />}
       {save.refused !== null && <CopyByHand text={save.refused} onClose={save.forgetRefused} />}
     </div>
   );

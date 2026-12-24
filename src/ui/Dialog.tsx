@@ -6,15 +6,14 @@ import { CloseIcon } from './icons';
 
 type Props = { title: string; className: string; onClose: () => void; children: ReactNode };
 
-/** A modal window for as long as it is on the page. The browser handles focus and Escape. */
+/**
+ * A modal window for as long as it is on the page. A submit button inside it closes it. Every way out goes through
+ * the browser's own close, which gives the focus back to the button that opened the window.
+ */
 export function Dialog({ title, className, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
+  useEffect(() => dialog.current!.showModal(), []);
 
   return (
     // A press on the backdrop lands on the dialog itself, whose contents cover all of its box.
@@ -24,17 +23,17 @@ export function Dialog({ title, className, onClose, children }: Props) {
       className={`${styles.dialog} ${className}`}
       aria-label={title}
       onClose={onClose}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
     >
-      <div className={styles.contents}>
+      <form method="dialog" className={styles.contents}>
         <header className={styles.header}>
           <h2>{title}</h2>
-          <Button icon aria-label="Close" onClick={onClose}>
+          <Button icon type="submit" aria-label="Close">
             <CloseIcon />
           </Button>
         </header>
         {children}
-      </div>
+      </form>
     </dialog>
   );
 }
