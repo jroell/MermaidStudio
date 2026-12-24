@@ -1,0 +1,37 @@
+.paper {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: none;
+  gap: 14px;
+  width: max-content;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.35);
+}
+
+.open {
+  display: grid;
+}
+
+/* In rem, so a larger browser font size moves on to the narrow layout sooner. */
+@container tray (min-width: 58.75rem) {
+  .trigger {
+    display: none;
+  }
+
+  .panel {
+    position: static;
+    display: flex;
+    gap: 20px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

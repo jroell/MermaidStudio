@@ -1,0 +1,38 @@
+/* At the top of the mat, away from the buttons that cause it. */
+.region {
+  position: absolute;
+  top: calc(var(--ruler, 0px) + 12px);
+  right: 12px;
+  left: calc(var(--ruler, 0px) + 12px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 480px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 8px 24px -8px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  text-wrap: pretty;
+  animation: arrive 160ms var(--settle);
+}
+
+.toast:has(button) {
+  padding-right: 6px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}

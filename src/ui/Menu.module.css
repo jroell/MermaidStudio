@@ -1,0 +1,77 @@
+.menu {
+  position: relative;
+  display: flex;
+}
+
+.list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  min-width: 270px;
+  max-height: min(60dvh, 400px);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.35);
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.list button:hover,
+.list button:focus-visible {
+  background: var(--panel-2);
+}
+
+.list button:focus-visible {
+  outline-offset: -2px;
+}
+
+.list span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.list .starts {
+  margin-top: 13px;
+  overflow: visible;
+}
+
+.starts::before {
+  content: '';
+  position: absolute;
+  right: 6px;
+  left: 6px;
+  height: 1px;
+  margin-top: -49px;
+  background: var(--rule);
+}
+
+@container app (max-width: 767px) {
+  .list button {
+    min-height: 44px;
+  }
+
+  .starts::before {
+    margin-top: -57px;
+  }
+}

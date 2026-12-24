@@ -1,0 +1,28 @@
+.dialog {
+  padding: 0;
+  border: 0;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(4 18 16 / 0.45);
+}
+
+.contents {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 20px;
+}
+
+.header h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}

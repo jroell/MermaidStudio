@@ -24,10 +24,12 @@ type Props = {
   onPick: (shape: string, byMouse: boolean) => void;
   /** What an empty sheet says while there is no picture. */
   blank: ReactNode;
+  /** Drawn over the mat, such as a notice. */
+  children: ReactNode;
 };
 
 /** The cutting mat with the sheet on it: exactly the picture that will be saved. */
-export function Mat({ picture, diagram, refitKey, cursorShapes, onPick, blank }: Props) {
+export function Mat({ picture, diagram, refitKey, cursorShapes, onPick, blank, children }: Props) {
   const { background, margin } = diagram;
   const style = STYLES[picture?.style ?? diagram.style];
   const paper = paperColor(style.id, background);
@@ -83,6 +85,7 @@ export function Mat({ picture, diagram, refitKey, cursorShapes, onPick, blank }:
           onZoom={(factor) => change((v) => zoomAt(v, factor, matSize.width / 2, matSize.height / 2))}
         />
       )}
+      {children}
     </div>
   );
 }

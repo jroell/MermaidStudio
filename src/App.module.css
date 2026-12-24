@@ -83,6 +83,12 @@
     min-height: 140px;
   }
 
+  .bench > :last-child {
+    order: 3;
+    flex: none;
+    border-bottom: 1px solid var(--rule);
+  }
+
   .desk > :nth-child(2) {
     order: 4;
     flex: 1 1 0;

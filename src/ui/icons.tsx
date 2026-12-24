@@ -42,3 +42,15 @@ export const MinusIcon = () => (
     <path d="M4 10h12" />
   </Icon>
 );
+
+export const ChevronIcon = () => (
+  <Icon size={14} stroke={2.4}>
+    <path d="m4.5 7.5 5.5 5.5 5.5-5.5" />
+  </Icon>
+);
+
+export const CloseIcon = () => (
+  <Icon size={18} stroke={1.8}>
+    <path d="m5 5 10 10M15 5 5 15" />
+  </Icon>
+);

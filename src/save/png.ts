@@ -22,11 +22,7 @@ export function pngSize(width: number, height: number, wanted: 1 | 2 | 4): PngSi
   };
 }
 
-/**
- * Paints the SVG file on a canvas. Browser only.
- *
- * @public
- */
+/** Paints the SVG file on a canvas. Browser only. */
 export async function toPng(file: SvgFile, wanted: 1 | 2 | 4): Promise<{ blob: Blob; size: PngSize }> {
   const size = pngSize(file.width, file.height, wanted);
   const image = new Image();
@@ -45,11 +41,7 @@ export async function toPng(file: SvgFile, wanted: 1 | 2 | 4): Promise<{ blob: B
   return { blob, size };
 }
 
-/**
- * Hands the visitor a file. Browser only.
- *
- * @public
- */
+/** Hands the visitor a file. Browser only. */
 export function download(blob: Blob, name: string): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

@@ -1,23 +1,44 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import styles from './App.module.css';
+import type { Diagram } from './diagram';
 import type { Opened } from './draft/draft';
 import { useDraft } from './draft/useDraft';
 import { Editor, type EditorHandle } from './editor/Editor';
 import { StatusStrip } from './editor/StatusStrip';
 import { useDrawing } from './picture/useDrawing';
+import { CopyByHand } from './save/CopyByHand';
 import { fileSize } from './save/file';
+import { useSave } from './save/useSave';
 import { Mat } from './sheet/Mat';
+import { Tray } from './tray/Tray';
 import { Logo } from './ui/Logo';
 import { ThemeButton } from './ui/ThemeButton';
+import { Toast, useToast } from './ui/Toast';
 
 export function App({ opened }: { opened: Opened }) {
   const [diagram, setDiagram] = useState(opened.diagram);
   const saved = useDraft(diagram, opened.diagram, false);
   const drawing = useDrawing(diagram.code, diagram.style, 0);
   const { picture, problem } = drawing;
+  const { notice, notify, close } = useToast();
+  const save = useSave(diagram, picture, notify);
   const editor = useRef<EditorHandle>(null);
   const [cursorShapes, setCursorShapes] = useState<readonly string[]>([]);
+
+  const change = (part: Partial<Diagram>) => setDiagram((current) => ({ ...current, ...part }));
+  const nothingToSave = !picture && (problem !== null || drawing.state === 'failed');
+
+  const saveShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key.toLowerCase() !== 's' || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!nothingToSave) save.savePng(2);
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => saveShortcut(event);
+    addEventListener('keydown', onKeyDown);
+    return () => removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <div className={styles.app}>
@@ -33,7 +54,7 @@ export function App({ opened }: { opened: Opened }) {
             initialText={opened.diagram.code}
             problem={problem}
             loadSupport={picture !== null || problem !== null}
-            onChange={(code) => setDiagram((current) => ({ ...current, code }))}
+            onChange={(code) => change({ code })}
             onCursor={setCursorShapes}
           />
           <StatusStrip drawing={drawing} size={picture && fileSize(picture, diagram.margin)} saved={saved} />
@@ -56,9 +77,13 @@ export function App({ opened }: { opened: Opened }) {
                 problem && <p>The picture appears here once the text can be drawn.</p>
               )
             }
-          />
+          >
+            <Toast notice={notice} onClose={close} />
+          </Mat>
+          <Tray diagram={diagram} onChange={change} picture={picture} save={save} nothing={nothingToSave} />
         </div>
       </main>
+      {save.refused !== null && <CopyByHand text={save.refused} onClose={save.forgetRefused} />}
     </div>
   );
 }

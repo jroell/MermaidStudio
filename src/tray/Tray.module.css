@@ -1,0 +1,68 @@
+.tray {
+  container: tray / inline-size;
+  position: relative;
+  /* Its panels open over the mat. */
+  z-index: 1;
+  border-top: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+/* Nothing in the row may shrink, so what does not fit moves to the next line and never overlaps. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 20px;
+  padding: 12px 16px;
+}
+
+.row > * {
+  flex: none;
+}
+
+.row > :first-child {
+  flex-basis: 100%;
+}
+
+.out {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Wide enough for everything in one line. The legends push the first two groups down. */
+@container tray (min-width: 58.75rem) {
+  .row > :first-child {
+    flex-basis: auto;
+  }
+
+  .out {
+    padding-top: 18px;
+  }
+}
+
+@container app (max-width: 767px) {
+  .row {
+    --edge: 12px;
+
+    gap: 8px;
+    padding: 8px var(--edge);
+  }
+
+  .out {
+    flex: 1;
+  }
+}
+
+/* The width a desktop browser has at 400% zoom. */
+@container app (max-width: 359px) {
+  .row {
+    --edge: 8px;
+
+    gap: 6px;
+  }
+
+  .row button {
+    padding: 0 8px;
+  }
+}

@@ -1,0 +1,22 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  border-radius: 12px;
+}
+
+.body {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+.body textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  resize: none;
+  overflow-wrap: anywhere;
+}
