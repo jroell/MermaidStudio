@@ -57,7 +57,7 @@ export function App({ opened }: { opened: Opened }) {
     setPrevious(null);
   };
 
-  const nothingToSave = !picture && (problem !== null || drawing.state === 'failed');
+  const nothingToSave = !picture && (problem !== null || drawing.state === 'failed' || drawing.state === 'stuck');
 
   const saveShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.key.toLowerCase() !== 's' || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;

@@ -63,11 +63,7 @@ export async function draw(code: string, styleId: StyleId): Promise<Picture | Pr
     return { ok: true, svg: unsized(svg), width, height, notes: [...notes], code, style: styleId };
   } catch (error) {
     // INTERNAL covers a part of Mermaid that did not download, which is not a mistake in the text.
-    if (!(error instanceof MermaidError) || error.code === 'INTERNAL') {
-      // An instance never asks for that part again, so the next drawing starts with a new one.
-      instances.delete(styleId);
-      throw error;
-    }
+    if (!(error instanceof MermaidError) || error.code === 'INTERNAL') throw error;
     return describe(error, code);
   }
 }

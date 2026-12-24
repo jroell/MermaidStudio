@@ -14,8 +14,12 @@ export type Drawing = {
   picture: Picture | null;
   /** What is wrong with the text as it is now. */
   problem: Problem | null;
-  /** `failed` means the drawing code did not load or broke, which is not the text's fault. */
-  state: 'settled' | 'slow' | 'failed';
+  /**
+   * `failed` means the drawing code did not load or broke, which is not the text's fault. `stuck`
+   * means a retry failed as well. Safari never asks again for a module whose import did not load,
+   * so there only a new page helps.
+   */
+  state: 'settled' | 'slow' | 'failed' | 'stuck';
   retry: () => void;
 };
 
@@ -30,6 +34,7 @@ export function useDrawing(code: string, style: StyleId, scene: number): Drawing
   const [attempt, setAttempt] = useState(0);
   const lastRequest = useRef('');
   const lastPicture = useRef<Picture | null>(null);
+  const settledAttempt = useRef(0);
 
   useEffect(() => {
     let wanted = true;
@@ -56,9 +61,10 @@ export function useDrawing(code: string, style: StyleId, scene: number): Drawing
         else if (restyled?.ok) show(restyled);
         setProblem(result.ok ? null : result);
         setState('settled');
+        settledAttempt.current = attempt;
       } catch (error) {
         console.error('The diagram could not be drawn', error);
-        if (wanted) setState('failed');
+        if (wanted) setState(attempt > settledAttempt.current ? 'stuck' : 'failed');
       } finally {
         clearTimeout(slow);
       }

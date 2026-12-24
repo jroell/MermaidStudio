@@ -102,6 +102,18 @@ test('a diagram type that did not download is drawn after Try again', async ({ s
   await expect(studio.button('Try again')).toHaveCount(0);
 });
 
+test('a diagram type that keeps failing is drawn after Reload the page', async ({ studio, page }) => {
+  await studio.open();
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await studio.write('sequenceDiagram\n  You->>Shop: Two coffees\n');
+  await studio.button('Try again').click();
+  await expect(studio.sentence(/^This diagram still could not be drawn\./)).toBeVisible();
+
+  await page.unroute('**/assets/*.js');
+  await studio.button('Reload the page').click();
+  await expect(studio.picture).toContainText('Two coffees');
+});
+
 test('picking an example replaces the text and Undo brings it back', async ({ studio, page }) => {
   await studio.open();
   await studio.write('flowchart LR\n  mine --> own');
