@@ -158,19 +158,17 @@ describe('fix endpoint usage recording', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ code: FIXED });
 
-    const params = gemini.generateContent.mock.calls[0][0];
-    expect(params.model).toBe(MODEL);
-    expect(params.config).toEqual({ temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS });
-    expect(params.contents).toContain(BROKEN.code);
-    expect(params.contents).toContain(BROKEN.errorMessage);
+    const params = gemini.generateContent.mock.lastCall?.[0];
+    expect(params?.model).toBe(MODEL);
+    expect(params?.config).toEqual({ temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS });
+    expect(params?.contents).toContain(BROKEN.code);
+    expect(params?.contents).toContain(BROKEN.errorMessage);
 
     // 1200 input tokens at $2/M plus 1000 output tokens at $12/M.
     const expectedUsd = 0.0144;
     expect(redis.incrbyfloat).toHaveBeenCalledTimes(2);
-    expect(redis.incrbyfloat.mock.calls[0][0]).toBe('spend:mermaid-studio:2026-09-25');
-    expect(redis.incrbyfloat.mock.calls[0][1]).toBeCloseTo(expectedUsd, 10);
-    expect(redis.incrbyfloat.mock.calls[1][0]).toBe('spend:all:2026-09-25');
-    expect(redis.incrbyfloat.mock.calls[1][1]).toBeCloseTo(expectedUsd, 10);
+    expect(redis.incrbyfloat).toHaveBeenNthCalledWith(1, 'spend:mermaid-studio:2026-09-25', expect.closeTo(expectedUsd, 10));
+    expect(redis.incrbyfloat).toHaveBeenNthCalledWith(2, 'spend:all:2026-09-25', expect.closeTo(expectedUsd, 10));
   });
 
   it('records usage even when Gemini returns no text', async () => {
@@ -200,10 +198,10 @@ describe('fix endpoint usage recording', () => {
 
     expect(response.status).toBe(200);
     expect(record).toHaveBeenCalledTimes(1);
-    const usage = record.mock.calls[0][0];
-    expect(usage.model).toBe(MODEL);
-    expect(usage.outputTokens).toBe(MAX_OUTPUT_TOKENS);
-    expect(usage.inputTokens).toBeGreaterThan(0);
+    const usage = record.mock.lastCall?.[0];
+    expect(usage?.model).toBe(MODEL);
+    expect(usage?.outputTokens).toBe(MAX_OUTPUT_TOKENS);
+    expect(usage?.inputTokens).toBeGreaterThan(0);
   });
 
   it('returns 502 and records nothing when the Gemini call fails', async () => {

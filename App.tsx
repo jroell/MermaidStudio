@@ -1,6 +1,5 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
-import html2canvas from 'html2canvas';
+import React, { useState, useCallback } from 'react';
+import type { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 
 import Toolbar from './components/Toolbar';
 import EditorPanel from './components/EditorPanel';

@@ -72,8 +72,7 @@ export function createFixHandler({ guard, gemini }: { guard: FixGuard; gemini: G
     if ('invalid' in input) return errorResponse(400, 'invalid_request', input.invalid);
 
     const gate = await guard.check(request, { estimatedUsd: ESTIMATED_MAX_USD });
-    // The repo's tsconfig is not strict, so `gate.ok` alone does not narrow the union.
-    if ('response' in gate) return gate.response;
+    if (!gate.ok) return gate.response;
 
     let result: Awaited<ReturnType<GeminiClient['models']['generateContent']>>;
     try {

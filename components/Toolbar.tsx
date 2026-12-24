@@ -1,6 +1,6 @@
 import React from 'react';
 import { ViewMode } from '../types';
-import { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
+import type { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 
 interface ToolbarProps {
   viewMode: ViewMode;

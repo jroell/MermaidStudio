@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import mermaid from 'mermaid';
-import { TransformWrapper, TransformComponent, ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
-import { ConnectionMap } from '../types';
+import { TransformWrapper, TransformComponent, type ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 
 interface DiagramCanvasProps {
   code: string;
@@ -113,8 +112,8 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
 
       // 2. Calculate the scale needed to fit the diagram into the view
       const wrapper = containerRef.current?.closest('.react-transform-component') as HTMLElement;
-      if (wrapper && viewBox) {
-        const [,, w, h] = viewBox.split(' ').map(Number);
+      const [,, w, h] = viewBox?.split(' ').map(Number) ?? [];
+      if (wrapper && w && h) {
         const wrapperWidth = wrapper.clientWidth;
         const wrapperHeight = wrapper.clientHeight;
         
@@ -203,7 +202,7 @@ const DiagramCanvas: React.FC<DiagramCanvasProps> = ({ code, onError, onSuccess,
             ref={handleRef}
             onTransformed={handleTransform}
         >
-            {({ zoomIn, zoomOut, resetTransform, centerView }) => (
+            {() => (
             <React.Fragment>
                 <TransformComponent 
                     wrapperClass="w-full h-full" 

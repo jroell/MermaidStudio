@@ -1,6 +1,6 @@
 import React from 'react';
 import { EXAMPLES } from '../constants';
-import { DiagramExample } from '../types';
+import type { DiagramExample } from '../types';
 
 interface EditorPanelProps {
   code: string;

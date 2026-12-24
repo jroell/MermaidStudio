@@ -1,6 +1,6 @@
-import { DiagramExample } from "./types";
+import type { DiagramExample } from "./types";
 
-export const EXAMPLES: DiagramExample[] = [
+export const EXAMPLES: [DiagramExample, ...DiagramExample[]] = [
   {
     id: 'flowchart',
     name: 'Flowchart',
