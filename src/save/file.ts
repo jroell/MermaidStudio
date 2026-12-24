@@ -40,14 +40,21 @@ export async function svgFile(
   return { svg, width, height };
 }
 
-/** The diagram's title in lower case with hyphens, or "flowchart". */
+/** The diagram's title in lower case with hyphens, or its type, such as "sequence-diagram". */
 export function fileName(code: string, extension: 'png' | 'svg'): string {
-  const slug = (diagramTitle(code) ?? '')
+  const slug = (diagramTitle(code) ?? diagramType(code))
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .slice(0, 80)
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'flowchart'}.${extension}`;
+  return `${slug || 'diagram'}.${extension}`;
+}
+
+/** The first word after any front matter, directives and comments, as separate words. */
+function diagramType(code: string): string {
+  const body = code.replace(/^\s*---\r?\n[\s\S]*?\r?\n---/, '').replace(/^\s*%%.*$/gm, '');
+  const type = body.match(/[A-Za-z]+/)?.[0] ?? '';
+  return type === 'graph' ? 'flowchart' : type.replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 
 function diagramTitle(code: string): string | undefined {

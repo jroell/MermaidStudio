@@ -107,9 +107,19 @@ describe('the file name', () => {
     ['---\ntitle: Zażółć gęślą\n---\nflowchart LR\n  A --> B', 'zażółć-gęślą.png'],
     ['sequenceDiagram\n  title: Sign in\n  A->>B: hi', 'sign-in.png'],
     ['flowchart LR\n  title --> B', 'flowchart.png'],
-    ['erDiagram\n  RECIPE {\n    string title\n  }', 'flowchart.png'],
+    ['erDiagram\n  RECIPE {\n    string title\n  }', 'er-diagram.png'],
     ['flowchart LR\n  A --> B', 'flowchart.png'],
   ])('of %j is %s', (code, name) => {
+    expect(fileName(code, 'png')).toBe(name);
+  });
+
+  it.each([
+    ['mindmap\n  root', 'mindmap.png'],
+    ['graph TD\n  a --> b', 'flowchart.png'],
+    ['%% plan\nsequenceDiagram\n  A->>B: hi', 'sequence-diagram.png'],
+    ['---\nconfig:\n  look: classic\n---\nstateDiagram-v2\n  [*] --> On', 'state-diagram.png'],
+    ['%%{init: {"theme": "dark"}}%%\ngitGraph\n  commit', 'git-graph.png'],
+  ])('takes its name from the diagram type when there is no title: %j', (code, name) => {
     expect(fileName(code, 'png')).toBe(name);
   });
 });
