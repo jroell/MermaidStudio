@@ -11,7 +11,7 @@ export const MODEL = 'gemini-3.1-pro-preview';
 export const PRICES: Prices = { [MODEL]: { inputPerM: 2, outputPerM: 12 } };
 
 export const MAX_CODE_CHARS = 20_000;
-export const MAX_ERROR_CHARS = 2_000;
+const MAX_ERROR_CHARS = 2_000;
 // Thinking tokens count toward this limit and bill at the output rate.
 export const MAX_OUTPUT_TOKENS = 16_384;
 
@@ -19,7 +19,7 @@ export const MAX_OUTPUT_TOKENS = 16_384;
 // per 3 characters, plus a full output budget.
 const PROMPT_TEMPLATE_CHARS = 1_000;
 const WORST_CASE_INPUT_TOKENS = Math.ceil((MAX_CODE_CHARS + MAX_ERROR_CHARS + PROMPT_TEMPLATE_CHARS) / 3);
-export const ESTIMATED_MAX_USD = costUsd(PRICES, {
+const ESTIMATED_MAX_USD = costUsd(PRICES, {
   model: MODEL,
   inputTokens: WORST_CASE_INPUT_TOKENS,
   outputTokens: MAX_OUTPUT_TOKENS,
@@ -42,7 +42,7 @@ export type FixGuard = {
 
 type FixInput = { code: string; errorMessage: string };
 
-export function buildPrompt({ code, errorMessage }: FixInput): string {
+function buildPrompt({ code, errorMessage }: FixInput): string {
   return `
     You are an expert Mermaid.js diagram developer.
     The user has provided Mermaid code that is failing to render.
@@ -62,7 +62,7 @@ export function buildPrompt({ code, errorMessage }: FixInput): string {
 }
 
 /** Strips a markdown fence if the model added one despite the instructions. */
-export function cleanFixedCode(text: string): string {
+function cleanFixedCode(text: string): string {
   return text.replace(/^```mermaid\n/, '').replace(/^```\n/, '').replace(/\n```$/, '');
 }
 
