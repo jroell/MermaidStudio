@@ -58,7 +58,8 @@
 
 @container app (max-width: 767px) {
   .options {
-    height: 44px;
+    /* 44 px for each option, and the frame around them. */
+    height: 48px;
   }
 
   .options label {
