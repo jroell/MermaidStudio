@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai';
 import type { Redis } from '@upstash/redis';
 import { createSpendGuard } from 'spend-guard';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +57,21 @@ function allowingGuard(record: FixGuard['record'] = vi.fn<FixGuard['record']>(as
   return { check: vi.fn<FixGuard['check']>(async () => ({ ok: true })), record };
 }
 
+/** Stands in for Google's HTTP API, so the real @google/genai client runs without a key or a bill. */
+function stubGoogle(status: number, body: unknown) {
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(body, { status }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function handlerWithRealClient(record = vi.fn<FixGuard['record']>(async () => 0)) {
+  return createFixHandler({ guard: allowingGuard(record), gemini: new GoogleGenAI({ apiKey: 'test-key' }) });
+}
+
+const OFFLINE = 'Fixes are not available right now. Your diagram is safe, and you can keep editing.';
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -128,7 +143,7 @@ describe('fix endpoint refusals', () => {
     expect(gemini.generateContent).not.toHaveBeenCalled();
   });
 
-  it('rejects code longer than the Auto-Fix limit', async () => {
+  it('rejects code over 20,000 characters and names the limit', async () => {
     const guard = allowingGuard();
     const gemini = fakeGemini({ text: FIXED });
 
@@ -137,7 +152,61 @@ describe('fix endpoint refusals', () => {
     );
 
     expect(response.status).toBe(400);
+    expect((await response.json()).message).toBe('Suggest a fix handles diagrams up to 20,000 characters.');
     expect(gemini.generateContent).not.toHaveBeenCalled();
+  });
+});
+
+describe('fix endpoint against the Gemini API', () => {
+  it('asks gemini-3.8-flash on the v1 API without sampling settings and returns the fixed diagram', async () => {
+    const google = stubGoogle(200, {
+      candidates: [{ content: { role: 'model', parts: [{ text: FIXED }] } }],
+      usageMetadata: { promptTokenCount: 300, candidatesTokenCount: 40, thoughtsTokenCount: 60 },
+    });
+    const record = vi.fn<FixGuard['record']>(async () => 0);
+
+    const response = await handlerWithRealClient(record)(fixRequest(BROKEN));
+
+    expect(await response.json()).toEqual({ code: FIXED });
+    const [url, init] = google.mock.lastCall ?? [];
+    expect(String(url)).toContain('/v1/models/gemini-3.8-flash:generateContent');
+    expect(JSON.parse(String(init?.body)).generationConfig).toEqual({ maxOutputTokens: MAX_OUTPUT_TOKENS });
+    expect(record).toHaveBeenCalledWith({ model: 'gemini-3.8-flash', inputTokens: 300, outputTokens: 100 });
+  });
+
+  it.each([
+    [400, 'INVALID_ARGUMENT', 'API key not valid. Please pass a valid API key.', 'API_KEY_INVALID'],
+    [401, 'UNAUTHENTICATED', 'Request had invalid authentication credentials.', 'ACCESS_TOKEN_TYPE_UNSUPPORTED'],
+    [403, 'PERMISSION_DENIED', 'Your API key was reported as leaked.', 'API_KEY_SERVICE_BLOCKED'],
+  ])(
+    'answers that fixes are offline and logs the cause when Google rejects the key with %i %s',
+    async (code, status, message, reason) => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      stubGoogle(code, { error: { code, status, message, details: [{ reason }] } });
+      const record = vi.fn<FixGuard['record']>(async () => 0);
+
+      const response = await handlerWithRealClient(record)(fixRequest(BROKEN));
+
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ error: 'not_configured', message: OFFLINE });
+      expect(logged.mock.lastCall?.[0]).toContain('Gemini rejected GEMINI_API_KEY');
+      expect(record).not.toHaveBeenCalled();
+    },
+  );
+
+  it('asks the visitor to try again and records nothing when Google fails for another reason', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubGoogle(500, { error: { code: 500, status: 'INTERNAL', message: 'Internal error.' } });
+    const record = vi.fn<FixGuard['record']>(async () => 0);
+
+    const response = await handlerWithRealClient(record)(fixRequest(BROKEN));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: 'upstream_failed',
+      message: 'The fix service did not answer. Try again in a moment.',
+    });
+    expect(record).not.toHaveBeenCalled();
   });
 });
 
@@ -160,12 +229,12 @@ describe('fix endpoint usage recording', () => {
 
     const params = gemini.generateContent.mock.lastCall?.[0];
     expect(params?.model).toBe(MODEL);
-    expect(params?.config).toEqual({ temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS });
+    expect(params?.config).toEqual({ maxOutputTokens: MAX_OUTPUT_TOKENS });
     expect(params?.contents).toContain(BROKEN.code);
     expect(params?.contents).toContain(BROKEN.errorMessage);
 
-    // 1200 input tokens at $2/M plus 1000 output tokens at $12/M.
-    const expectedUsd = 0.0144;
+    // 1200 input tokens at $1.50/M plus 1000 output tokens at $7.50/M.
+    const expectedUsd = 0.0093;
     expect(redis.incrbyfloat).toHaveBeenCalledTimes(2);
     expect(redis.incrbyfloat).toHaveBeenNthCalledWith(
       1,
@@ -187,7 +256,7 @@ describe('fix endpoint usage recording', () => {
     );
 
     expect(response.status).toBe(502);
-    expect((await response.json()).error).toBe('empty_response');
+    expect(await response.json()).toEqual({ error: 'empty_response', message: 'No fix came back. Try again.' });
     expect(record).toHaveBeenCalledWith({ model: MODEL, inputTokens: 900, outputTokens: MAX_OUTPUT_TOKENS });
   });
 
@@ -207,23 +276,6 @@ describe('fix endpoint usage recording', () => {
     expect(usage?.outputTokens).toBe(MAX_OUTPUT_TOKENS);
     expect(usage?.inputTokens).toBeGreaterThan(0);
   });
-
-  it('returns 502 and records nothing when the Gemini call fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const record = vi.fn<FixGuard['record']>(async () => 0);
-    const generateContent = vi.fn<GeminiClient['models']['generateContent']>(async () => {
-      throw new Error('upstream 500');
-    });
-
-    const response = await createFixHandler({
-      guard: allowingGuard(record),
-      gemini: { models: { generateContent } },
-    })(fixRequest(BROKEN));
-
-    expect(response.status).toBe(502);
-    expect((await response.json()).error).toBe('upstream_failed');
-    expect(record).not.toHaveBeenCalled();
-  });
 });
 
 describe('api/generate configuration', () => {
@@ -232,9 +284,12 @@ describe('api/generate configuration', () => {
     vi.resetModules();
   });
 
-  it('returns 503 with a message when the spending caps are not configured', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+  it.each([
+    ['the Gemini key', undefined],
+    ['the spending caps', 'test-key'],
+  ])('answers 503 and says editing still works without %s', async (_missing, geminiKey) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('GEMINI_API_KEY', geminiKey);
     vi.stubEnv('UPSTASH_REDIS_REST_URL', 'http://127.0.0.1:1');
     vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token');
     vi.stubEnv('DAILY_CAP_USD', undefined);
@@ -244,8 +299,7 @@ describe('api/generate configuration', () => {
     const response = await POST(fixRequest(BROKEN));
 
     expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body.error).toBe('not_configured');
-    expect(typeof body.message).toBe('string');
+    expect(await response.json()).toEqual({ error: 'not_configured', message: OFFLINE });
+    expect(logged).toHaveBeenCalled();
   });
 });

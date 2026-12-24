@@ -3,7 +3,7 @@ import { Redis } from '@upstash/redis';
 import { createSpendGuard } from 'spend-guard';
 
 // Vercel runs this file as a Node ES module, so relative imports need the .js extension.
-import { createFixHandler, PRICES } from '../server/fixMermaid.js';
+import { createFixHandler, FIXES_OFFLINE_MESSAGE, PRICES } from '../server/fixMermaid.js';
 
 let handleFix: ReturnType<typeof createFixHandler> | undefined;
 
@@ -34,10 +34,7 @@ export async function POST(request: Request): Promise<Response> {
     fix = getFixHandler();
   } catch (cause) {
     console.error('generate: the fix endpoint is not configured', cause);
-    return Response.json(
-      { error: 'not_configured', message: 'Auto-Fix is not available right now. Try again later.' },
-      { status: 503 },
-    );
+    return Response.json({ error: 'not_configured', message: FIXES_OFFLINE_MESSAGE }, { status: 503 });
   }
   return fix(request);
 }

@@ -1,14 +1,12 @@
-import type { GenerateContentParameters, GenerateContentResponse } from '@google/genai';
+import { ApiError, type GenerateContentParameters, type GenerateContentResponse } from '@google/genai';
 import { costUsd, type Prices, type Usage } from 'spend-guard';
 
-// Google retired gemini-3-pro-preview; calls to it now return 404 "no longer available"
-// (checked live 2026-09-25). gemini-3.1-pro-preview is the replacement. Its Standard paid tier
-// rate for prompts <= 200k tokens is $2.00 input and $12.00 output per 1M tokens, with thinking
-// tokens billed as output (https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-pro-preview,
-// checked 2026-09-25). The input limits below keep every prompt far under 200k tokens, so the
-// higher long-prompt rate never applies.
-export const MODEL = 'gemini-3.1-pro-preview';
-export const PRICES: Prices = { [MODEL]: { inputPerM: 2, outputPerM: 12 } };
+// gemini-3.8-flash is a stable model. Its Standard paid rate is $0.75 input and $3.75 output per 1M
+// tokens through 2026-12-31, then $1.50 and $7.50, with thinking tokens billed as output
+// (https://ai.google.dev/gemini-api/docs/pricing, checked 2026-12-24). PRICES holds the later rate so
+// the spend cap stays correct after the change.
+export const MODEL = 'gemini-3.8-flash';
+export const PRICES: Prices = { [MODEL]: { inputPerM: 1.5, outputPerM: 7.5 } };
 
 export const MAX_CODE_CHARS = 20_000;
 const MAX_ERROR_CHARS = 2_000;
@@ -33,6 +31,10 @@ export type GeminiClient = {
     ): Promise<Pick<GenerateContentResponse, 'text' | 'usageMetadata'>>;
   };
 };
+
+/** What a visitor reads when the key is missing or rejected. */
+export const FIXES_OFFLINE_MESSAGE =
+  'Fixes are not available right now. Your diagram is safe, and you can keep editing.';
 
 /** The part of a spend-guard instance this endpoint uses. */
 export type FixGuard = {
@@ -82,18 +84,23 @@ export function createFixHandler({ guard, gemini }: { guard: FixGuard; gemini: G
       result = await gemini.models.generateContent({
         model: MODEL,
         contents: buildPrompt(input),
-        config: { temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS },
+        // No temperature: Gemini 3.5 Flash and later deprecate the sampling settings.
+        config: { maxOutputTokens: MAX_OUTPUT_TOKENS },
       });
     } catch (cause) {
+      if (isRejectedKey(cause)) {
+        console.error(`fix: Gemini rejected GEMINI_API_KEY (HTTP ${cause.status}). Set a working key.`, cause);
+        return errorResponse(502, 'not_configured', FIXES_OFFLINE_MESSAGE);
+      }
       console.error('fix: Gemini request failed', cause);
-      return errorResponse(502, 'upstream_failed', 'Auto-Fix could not reach the AI model. Try again in a moment.');
+      return errorResponse(502, 'upstream_failed', 'The fix service did not answer. Try again in a moment.');
     }
 
     await recordUsage(guard, result.usageMetadata);
 
     const text = result.text?.trim();
     if (!text) {
-      return errorResponse(502, 'empty_response', 'The AI model returned no code. Try again.');
+      return errorResponse(502, 'empty_response', 'No fix came back. Try again.');
     }
     return Response.json({ code: cleanFixedCode(text) });
   };
@@ -115,9 +122,15 @@ async function readInput(request: Request): Promise<FixInput | { invalid: string
   }
   if (!code.trim()) return { invalid: 'There is no diagram code to fix.' };
   if (code.length > MAX_CODE_CHARS) {
-    return { invalid: `Auto-Fix handles diagrams up to ${MAX_CODE_CHARS.toLocaleString('en-US')} characters.` };
+    return { invalid: `Suggest a fix handles diagrams up to ${MAX_CODE_CHARS.toLocaleString('en-US')} characters.` };
   }
   return { code, errorMessage: errorMessage.slice(0, MAX_ERROR_CHARS) };
+}
+
+// An unknown or expired key answers 400 with the reason API_KEY_INVALID. A blocked one answers 401 or 403.
+function isRejectedKey(cause: unknown): cause is ApiError {
+  if (!(cause instanceof ApiError)) return false;
+  return cause.status === 401 || cause.status === 403 || cause.message.includes('API_KEY_INVALID');
 }
 
 async function recordUsage(guard: FixGuard, usage: GenerateContentResponse['usageMetadata']): Promise<void> {

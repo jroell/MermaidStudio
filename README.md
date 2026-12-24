@@ -23,7 +23,7 @@ The app deploys to Vercel as a Vite static site plus one Node.js function. `verc
 - Output directory: `dist`
 - Function: `api/generate.ts`, with a 120 second maximum duration
 
-The browser never sees the Gemini key. Auto-Fix posts `{ code, errorMessage }` to `/api/generate`, and the function calls Gemini (`gemini-3.1-pro-preview`) with the key held on the server. Every call goes through [spend-guard](https://github.com/jroell/spend-guard). Each visitor IP gets 30 requests per hour, and calls stop for the rest of the UTC day once spend reaches a daily cap.
+The browser never sees the Gemini key. Auto-Fix posts `{ code, errorMessage }` to `/api/generate`, and the function calls Gemini (`gemini-3.8-flash`) with the key held on the server. Every call goes through [spend-guard](https://github.com/jroell/spend-guard). Each visitor IP gets 30 requests per hour, and calls stop for the rest of the UTC day once spend reaches a daily cap.
 
 Set these environment variables in the Vercel project:
 
@@ -35,6 +35,6 @@ Set these environment variables in the Vercel project:
 | `DAILY_CAP_USD`            | Daily Gemini spend limit for this app, in US dollars, for example `2`.                                                                            |
 | `TOTAL_DAILY_CAP_USD`      | Daily spend limit shared by every app that uses the same Redis database.                                                                          |
 
-If the Gemini key or either cap is missing, `/api/generate` returns 503 and Auto-Fix shows "Auto-Fix is not available right now. Try again later." If Redis cannot be reached, the function refuses the call instead of spending without a limit.
+If the Gemini key or either cap is missing, `/api/generate` returns 503 and the visitor reads "Fixes are not available right now. Your diagram is safe, and you can keep editing." A key that Google rejects gives the same message with status 502, and the server log says so. If Redis cannot be reached, the function refuses the call instead of spending without a limit.
 
-Spend is counted from the token counts Gemini returns, at $2.00 per million input tokens and $12.00 per million output tokens. Thinking tokens bill as output. Update `PRICES` in `server/fixMermaid.ts` when Google changes its pricing.
+Spend is counted from the token counts Gemini returns, at $1.50 per million input tokens and $7.50 per million output tokens, which is Google's rate from 2027. Thinking tokens bill as output. Update `PRICES` in `server/fixMermaid.ts` when Google changes its pricing.
