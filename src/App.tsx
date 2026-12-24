@@ -6,6 +6,7 @@ import type { Opened } from './draft/draft';
 import { useDraft } from './draft/useDraft';
 import { Editor, type EditorHandle } from './editor/Editor';
 import { StatusStrip } from './editor/StatusStrip';
+import { useFix } from './fix/useFix';
 import { useDrawing } from './picture/useDrawing';
 import { CopyByHand } from './save/CopyByHand';
 import { fileSize } from './save/file';
@@ -18,12 +19,14 @@ import { Toast, useToast } from './ui/Toast';
 
 export function App({ opened }: { opened: Opened }) {
   const [diagram, setDiagram] = useState(opened.diagram);
-  const saved = useDraft(diagram, opened.diagram, false);
   const drawing = useDrawing(diagram.code, diagram.style, 0);
   const { picture, problem } = drawing;
+  const editor = useRef<EditorHandle>(null);
+  const repair = useFix(diagram, problem, editor);
+  // A suggestion is not the visitor's draft until they keep it.
+  const saved = useDraft(diagram, opened.diagram, repair.fix.step === 'review');
   const { notice, notify, close } = useToast();
   const save = useSave(diagram, picture, notify);
-  const editor = useRef<EditorHandle>(null);
   const [cursorShapes, setCursorShapes] = useState<readonly string[]>([]);
 
   const change = (part: Partial<Diagram>) => setDiagram((current) => ({ ...current, ...part }));
@@ -54,10 +57,18 @@ export function App({ opened }: { opened: Opened }) {
             initialText={opened.diagram.code}
             problem={problem}
             loadSupport={picture !== null || problem !== null}
-            onChange={(code) => change({ code })}
+            onChange={(code, byVisitor) => {
+              change({ code });
+              if (byVisitor) repair.stop();
+            }}
             onCursor={setCursorShapes}
           />
-          <StatusStrip drawing={drawing} size={picture && fileSize(picture, diagram.margin)} saved={saved} />
+          <StatusStrip
+            drawing={drawing}
+            repair={repair}
+            size={picture && fileSize(picture, diagram.margin)}
+            saved={saved}
+          />
           <footer className={styles.links}>
             <a href="https://jasonroell.com">By Jason Roell</a>
             <a href="https://github.com/jroell/MermaidStudio">Source</a>

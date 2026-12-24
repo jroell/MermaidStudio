@@ -61,6 +61,15 @@ const theme = EditorView.theme({
     textDecoration: 'underline wavy var(--danger) 1.5px',
     textUnderlineOffset: '4px',
   },
+  // A suggested fix. Removed lines are struck out too, so the marks never rely on color alone.
+  '.cm-changedLine': { background: 'color-mix(in srgb, var(--added) 14%, transparent) !important' },
+  '.cm-changedText': { background: 'color-mix(in srgb, var(--added) 40%, transparent) !important' },
+  '.cm-deletedChunk': { padding: '0 14px 0 6px', background: 'color-mix(in srgb, var(--danger) 12%, transparent)' },
+  '.cm-deletedChunk .cm-deletedLine': { textDecoration: 'line-through' },
+  '.cm-deletedChunk .cm-deletedText': { background: 'color-mix(in srgb, var(--danger) 26%, transparent)' },
+  '.cm-changeGutter': { width: '3px' },
+  '.cm-changedLineGutter': { background: 'var(--added)' },
+  '.cm-deletedLineGutter': { background: 'var(--danger)' },
   '.cm-lintPoint-error::after': { borderBottomColor: 'var(--danger)' },
   '.cm-tooltip': {
     overflow: 'hidden',
@@ -90,7 +99,7 @@ const theme = EditorView.theme({
 });
 
 /** Everything the editor needs at once. Coloring and completion follow in language.ts. */
-export function editorSetup(onChange: (text: string) => void): Extension {
+export function editorSetup(): Extension {
   return [
     lineNumbers(),
     lintGutter(),
@@ -106,9 +115,6 @@ export function editorSetup(onChange: (text: string) => void): Extension {
     // Tab is not bound, so it leaves the editor. Cmd or Ctrl with ] indents.
     keymap.of([...defaultKeymap, ...historyKeymap]),
     EditorView.contentAttributes.of({ 'aria-label': 'Diagram text' }),
-    EditorView.updateListener.of((update) => {
-      if (update.docChanged) onChange(update.state.doc.toString());
-    }),
   ];
 }
 
