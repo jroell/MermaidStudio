@@ -17,7 +17,6 @@ import { useSave } from './save/useSave';
 import { Mat } from './sheet/Mat';
 import { Tray } from './tray/Tray';
 import { Button } from './ui/Button';
-import { Logo } from './ui/Logo';
 import { ThemeButton } from './ui/ThemeButton';
 import { Toast, useToast } from './ui/Toast';
 import { useVisibleHeight } from './ui/useVisibleHeight';
@@ -76,7 +75,7 @@ export function App({ opened }: { opened: Opened }) {
       <main className={styles.columns}>
         <div className={styles.desk}>
           <header className={styles.name}>
-            <Logo size={28} />
+            <img src="/favicon.svg" width="28" height="28" alt="" />
             <h1>Mermaid Studio</h1>
             <Button onClick={() => setGallery(true)}>Examples</Button>
             <ThemeButton />
