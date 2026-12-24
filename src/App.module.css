@@ -27,6 +27,10 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.below {
+  display: none;
+}
+
 .name h1 {
   margin-right: auto;
   font-size: 1.0625rem;
@@ -60,10 +64,22 @@
   min-height: 0;
 }
 
+/* A short window, such as a phone on its side. */
+@container app (max-height: 499px) {
+  .desk {
+    grid-template-rows: 52px minmax(0, 1fr) auto;
+  }
+
+  .links {
+    display: none;
+  }
+}
+
 @container app (max-width: 767px) {
   .columns {
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
   }
 
   .desk,
@@ -71,9 +87,13 @@
     display: contents;
   }
 
-  .name {
-    order: 1;
+  .desk > * {
+    order: 4;
     flex: none;
+  }
+
+  .desk > .name {
+    order: 1;
     height: 52px;
   }
 
@@ -90,16 +110,28 @@
   }
 
   .desk > :nth-child(2) {
-    order: 4;
     flex: 1 1 0;
+    min-height: 110px;
   }
 
-  .desk > :nth-child(3) {
-    order: 5;
-    flex: none;
-  }
-
-  .links {
+  .desk > .links,
+  .beside {
     display: none;
+  }
+
+  .below {
+    display: inline;
+  }
+}
+
+/* The keyboard is open. The text and its picture stay. The rest returns when it closes. */
+@container app (max-width: 767px) and (max-height: 499px) {
+  .columns:has(:global(.cm-focused)) > .desk > .name,
+  .columns:has(:global(.cm-focused)) > .bench > :last-child {
+    display: none;
+  }
+
+  .columns:has(:global(.cm-focused)) > .bench > :first-child {
+    min-height: 100px;
   }
 }

@@ -16,6 +16,7 @@ import { Tray } from './tray/Tray';
 import { Logo } from './ui/Logo';
 import { ThemeButton } from './ui/ThemeButton';
 import { Toast, useToast } from './ui/Toast';
+import { useVisibleHeight } from './ui/useVisibleHeight';
 
 export function App({ opened }: { opened: Opened }) {
   const [diagram, setDiagram] = useState(opened.diagram);
@@ -28,6 +29,7 @@ export function App({ opened }: { opened: Opened }) {
   const { notice, notify, close } = useToast();
   const save = useSave(diagram, picture, notify);
   const [cursorShapes, setCursorShapes] = useState<readonly string[]>([]);
+  useVisibleHeight();
 
   const change = (part: Partial<Diagram>) => setDiagram((current) => ({ ...current, ...part }));
   const nothingToSave = !picture && (problem !== null || drawing.state === 'failed');
